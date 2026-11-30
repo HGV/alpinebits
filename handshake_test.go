@@ -217,3 +217,24 @@ func TestVersionCapabilitiesUnmarshalNull(t *testing.T) {
 		t.Errorf("Unmarshal = %#v, want nil", got.Caps)
 	}
 }
+
+func TestWithPing(t *testing.T) {
+	caps := VersionCapabilities{
+		"2018-10": {"action_OTA_HotelAvailNotif": {"OTA_HotelAvailNotif_accept_rooms"}},
+		"2020-10": nil,
+		"2022-10": {"action_OTA_Ping": nil},
+		"2024-10": {"action_OTA_HotelInvCountNotif": nil},
+	}
+	want := VersionCapabilities{
+		"2018-10": {"action_OTA_Ping": nil, "action_OTA_HotelAvailNotif": {"OTA_HotelAvailNotif_accept_rooms"}},
+		"2020-10": {"action_OTA_Ping": nil},
+		"2022-10": {"action_OTA_Ping": nil},
+		"2024-10": {"action_OTA_HotelInvCountNotif": nil},
+	}
+	if got := withPing(caps); !reflect.DeepEqual(got, want) {
+		t.Errorf("withPing = %v, want %v", got, want)
+	}
+	if _, ok := caps["2018-10"]["action_OTA_Ping"]; ok {
+		t.Error("withPing changed its argument")
+	}
+}

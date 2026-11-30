@@ -136,6 +136,31 @@ func encodeCapabilities(caps VersionCapabilities) string {
 	return string(b)
 }
 
+// pingImplicit reports whether a handshake for version leaves out
+// action_OTA_Ping, as from 2024-10 on (AlpineBits 2024-10 §3.2). Before, it
+// is listed like any other action.
+func pingImplicit(version string) bool {
+	return version >= "2024-10"
+}
+
+// withPing returns caps with action_OTA_Ping added to the versions that list
+// it. It does not change caps.
+func withPing(caps VersionCapabilities) VersionCapabilities {
+	result := make(VersionCapabilities, len(caps))
+	for version, actions := range caps {
+		if _, ok := actions[handshakeAction.handshakeName]; ok || pingImplicit(version) {
+			result[version] = actions
+			continue
+		}
+		result[version] = maps.Clone(actions)
+		if result[version] == nil {
+			result[version] = make(ActionCapabilities)
+		}
+		result[version][handshakeAction.handshakeName] = nil
+	}
+	return result
+}
+
 // handshakeAction is shared by all versions, so it has none.
 var handshakeAction = Action[PingRQ, PingRS]{
 	name:          "OTA_Ping:Handshaking",

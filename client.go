@@ -140,10 +140,13 @@ func (e *ServerError) Error() string {
 // last handshake, so one per version would leave only the last version
 // negotiated (AlpineBits §3.2). The ping is sent with the client's version
 // header, but the client's version need not be among those announced.
+//
+// Handshake adds action_OTA_Ping to the versions before 2024-10, which list
+// it; leave it out of caps.
 func (c *Client) Handshake(ctx context.Context, caps VersionCapabilities) (VersionCapabilities, error) {
 	rq := PingRQ{
 		Version:  OTAVersion,
-		EchoData: EchoData{Message: encodeCapabilities(caps)},
+		EchoData: EchoData{Message: encodeCapabilities(withPing(caps))},
 	}
 
 	rs, err := c.Send(ctx, handshakeAction, rq)

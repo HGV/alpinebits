@@ -150,13 +150,13 @@ func TestHandshakeLimitsLaterRequests(t *testing.T) {
 		Handle(v201810.ActionHotelRatePlanNotif, okRatePlans, alpinebits.WithCapabilities(ratePlansCaps...))
 	c := client(serve(t, r))
 
-	// 2099-10 is not served, so the server leaves it out.
+	// 2099-10 is not served, so the server leaves it out. Handshake adds
+	// action_OTA_Ping to 2018-10.
 	negotiated, err := c.Handshake(t.Context(), alpinebits.VersionCapabilities{
 		v201810.Version.Name(): {
-			"action_OTA_Ping":            nil,
 			"action_OTA_HotelAvailNotif": {freerooms.CapabilityAcceptCategories, freerooms.CapabilityAcceptDeltas},
 		},
-		"2099-10": {"action_OTA_Ping": nil},
+		"2099-10": {},
 	})
 	if err != nil {
 		t.Fatal(err)

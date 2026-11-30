@@ -63,8 +63,7 @@ func (vr *versionRouter) serverCapabilities() ActionCapabilities {
 	caps := make(ActionCapabilities)
 	for _, rt := range vr.actions {
 		name := rt.action.HandshakeName()
-		// OTA_Ping is implicit from 2024-10 on (AlpineBits 2024-10 §3.2).
-		if name == handshakeAction.handshakeName && vr.version.Name() >= "2024-10" {
+		if name == handshakeAction.handshakeName && pingImplicit(vr.version.Name()) {
 			continue
 		}
 		merged := caps[name]
