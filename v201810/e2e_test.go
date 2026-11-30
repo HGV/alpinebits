@@ -150,18 +150,26 @@ func TestHandshakeLimitsLaterRequests(t *testing.T) {
 		Handle(v201810.ActionHotelRatePlanNotif, okRatePlans, alpinebits.WithCapabilities(ratePlansCaps...))
 	c := client(serve(t, r))
 
-	negotiated, err := c.Handshake(t.Context(), alpinebits.ActionCapabilities{
-		"action_OTA_Ping":            nil,
-		"action_OTA_HotelAvailNotif": {freerooms.CapabilityAcceptCategories, freerooms.CapabilityAcceptDeltas},
+	// 2099-10 is not served, so the server leaves it out.
+	negotiated, err := c.Handshake(t.Context(), alpinebits.VersionCapabilities{
+		v201810.Version.Name(): {
+			"action_OTA_Ping":            nil,
+			"action_OTA_HotelAvailNotif": {freerooms.CapabilityAcceptCategories, freerooms.CapabilityAcceptDeltas},
+		},
+		"2099-10": {"action_OTA_Ping": nil},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := alpinebits.ActionCapabilities{
-		"action_OTA_Ping":            nil,
-		"action_OTA_HotelAvailNotif": {freerooms.CapabilityAcceptCategories, freerooms.CapabilityAcceptDeltas},
+	want := alpinebits.VersionCapabilities{
+		v201810.Version.Name(): {
+			"action_OTA_Ping":            nil,
+			"action_OTA_HotelAvailNotif": {freerooms.CapabilityAcceptCategories, freerooms.CapabilityAcceptDeltas},
+		},
 	}
-	if !maps.EqualFunc(negotiated, want, slices.Equal) {
+	if !maps.EqualFunc(negotiated, want, func(a, b alpinebits.ActionCapabilities) bool {
+		return maps.EqualFunc(a, b, slices.Equal)
+	}) {
 		t.Errorf("negotiated %v, want %v", negotiated, want)
 	}
 

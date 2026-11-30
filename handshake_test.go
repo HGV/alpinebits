@@ -2,6 +2,7 @@ package alpinebits
 
 import (
 	"context"
+	"encoding/json"
 	"encoding/xml"
 	"errors"
 	"log/slog"
@@ -97,7 +98,7 @@ func TestIntersectKeepsActionsWithoutCommonCapabilities(t *testing.T) {
 }
 
 func TestClientCapabilitiesDecodesXMLText(t *testing.T) {
-	want := map[string]ActionCapabilities{"2018-10": {"action_A": {"rooms"}}}
+	want := VersionCapabilities{"2018-10": {"action_A": {"rooms"}}}
 	for _, echo := range []string{
 		`{&quot;versions&quot;:[{&quot;version&quot;:&quot;2018-10&quot;,&quot;actions&quot;:[{&quot;action&quot;:&quot;action_A&quot;,&quot;supports&quot;:[&quot;rooms&quot;]}]}]}`,
 		`<![CDATA[{"versions":[{"version":"2018-10","actions":[{"action":"action_A","supports":["rooms"]}]}]}]]>`,
@@ -144,11 +145,11 @@ func TestNegotiationIsPerClient(t *testing.T) {
 
 type failingStore struct{}
 
-func (failingStore) Load(context.Context, string) (map[string]ActionCapabilities, bool, error) {
+func (failingStore) Load(context.Context, string) (VersionCapabilities, bool, error) {
 	return nil, false, errors.New("database down")
 }
 
-func (failingStore) Save(context.Context, string, map[string]ActionCapabilities) error {
+func (failingStore) Save(context.Context, string, VersionCapabilities) error {
 	return errors.New("database down")
 }
 
@@ -168,5 +169,51 @@ func TestClientStoreErrors(t *testing.T) {
 		if code, body := post(t, r, "2018-10", "c1", tt.action, tt.doc); code != http.StatusInternalServerError {
 			t.Errorf("%s: got %d %s, want 500", tt.action, code, body)
 		}
+	}
+}
+
+func TestVersionCapabilitiesJSON(t *testing.T) {
+	caps := VersionCapabilities{
+		"2020-10": {"action_OTA_Ping": nil, "action_OTA_HotelInvCountNotif": {"OTA_HotelInvCountNotif_accept_rooms"}},
+		"2018-10": {},
+	}
+	b, err := json.Marshal(caps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"versions":[{"version":"2020-10","actions":[{"action":"action_OTA_HotelInvCountNotif","supports":["OTA_HotelInvCountNotif_accept_rooms"]},{"action":"action_OTA_Ping"}]},{"version":"2018-10","actions":[]}]}`
+	if string(b) != want {
+		t.Errorf("Marshal = %s, want %s", b, want)
+	}
+
+	var got VersionCapabilities
+	if err := json.Unmarshal(b, &got); err != nil {
+		t.Fatal(err)
+	}
+	caps["2020-10"]["action_OTA_Ping"] = []Capability{} // decoded as empty
+	if !reflect.DeepEqual(got, caps) {
+		t.Errorf("Unmarshal = %v, want %v", got, caps)
+	}
+}
+
+// Stored handshakes may omit the actions of a version.
+func TestVersionCapabilitiesUnmarshalWithoutActions(t *testing.T) {
+	var got VersionCapabilities
+	if err := json.Unmarshal([]byte(`{"versions":[{"version":"2018-10"}]}`), &got); err != nil {
+		t.Fatal(err)
+	}
+	if want := (VersionCapabilities{"2018-10": {}}); !reflect.DeepEqual(got, want) {
+		t.Errorf("Unmarshal = %v, want %v", got, want)
+	}
+}
+
+// A null field is no handshake, not an empty one.
+func TestVersionCapabilitiesUnmarshalNull(t *testing.T) {
+	var got struct{ Caps VersionCapabilities }
+	if err := json.Unmarshal([]byte(`{"Caps":null}`), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Caps != nil {
+		t.Errorf("Unmarshal = %#v, want nil", got.Caps)
 	}
 }

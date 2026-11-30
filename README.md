@@ -56,7 +56,7 @@ func pushFreeRooms(ctx context.Context, r alpinebits.Request[freerooms.HotelInvC
   }
   ```
 - The router doesn't authenticate. Wrap it, and answer failures with `alpinebits.Unauthorized(w, "invalid credentials")`.
-- Without a `ClientStore`, every request gets all the capabilities you list in `Handle`. With one, clients are held to their last handshake. Implement `ClientStore` to keep handshakes in your database.
+- Without a `ClientStore`, every request gets all the capabilities you list in `Handle`. With one, clients are held to their last handshake. Implement `ClientStore` to keep handshakes in your database: `VersionCapabilities` marshals to the handshake JSON.
 - While a message's types are aliases across versions, one handler can serve several of them, such as `v202210.ActionHotelInvCountNotif` and `v202410.ActionHotelInvCountNotif`.
 
 ## Client
@@ -64,12 +64,16 @@ func pushFreeRooms(ctx context.Context, r alpinebits.Request[freerooms.HotelInvC
 ```go
 c := alpinebits.NewClient("https://example.com/alpinebits", "user", "secret", v202410.Version)
 
-negotiated, err := c.Handshake(ctx, alpinebits.ActionCapabilities{
-	v202410.ActionHotelInvCountNotif.HandshakeName(): {freerooms.CapabilityAcceptRooms, freerooms.CapabilityAcceptDeltas},
+// Announce every version you support in one handshake: the server keeps only
+// the last one. A version missing from negotiated is one the server lacks.
+negotiated, err := c.Handshake(ctx, alpinebits.VersionCapabilities{
+	v202410.Version.Name(): {
+		v202410.ActionHotelInvCountNotif.HandshakeName(): {freerooms.CapabilityAcceptRooms, freerooms.CapabilityAcceptDeltas},
+	},
 })
 
 // Send checks only the XSD, so check the rules first.
-caps := negotiated[v202410.ActionHotelInvCountNotif.HandshakeName()]
+caps := negotiated[v202410.Version.Name()][v202410.ActionHotelInvCountNotif.HandshakeName()]
 if errs := freerooms.Validate(rq, caps); len(errs) > 0 {
 	// fix rq; errs lists what is wrong
 }

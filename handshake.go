@@ -32,9 +32,33 @@ type PingRS struct {
 // "action_OTA_HotelAvailNotif") to capabilities.
 type ActionCapabilities map[string][]Capability
 
+// VersionCapabilities maps version names (e.g. "2024-10") to the actions and
+// capabilities of each version. It is what a handshake announces and
+// negotiates, and its JSON is that of the handshake's EchoData, so it can be
+// stored as such.
+type VersionCapabilities map[string]ActionCapabilities
+
+func (v VersionCapabilities) MarshalJSON() ([]byte, error) {
+	return []byte(encodeCapabilities(v)), nil
+}
+
+// UnmarshalJSON leaves v unchanged for JSON null, as encoding/json does for
+// maps, so null stays "no handshake" rather than "nothing negotiated".
+func (v *VersionCapabilities) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
+	caps, err := parseCapabilities(string(b))
+	if err != nil {
+		return err
+	}
+	*v = caps
+	return nil
+}
+
 // ClientCapabilities returns what the client announced in EchoData, keyed by
 // version, or nil if EchoData is not handshake JSON.
-func (r *PingRQ) ClientCapabilities() map[string]ActionCapabilities {
+func (r *PingRQ) ClientCapabilities() VersionCapabilities {
 	caps, err := parseCapabilities(r.EchoData.Message)
 	if err != nil {
 		return nil
@@ -43,7 +67,7 @@ func (r *PingRQ) ClientCapabilities() map[string]ActionCapabilities {
 }
 
 // BuildResponse creates a PingRS announcing negotiated, keyed by version.
-func (r *PingRQ) BuildResponse(negotiated map[string]ActionCapabilities) PingRS {
+func (r *PingRQ) BuildResponse(negotiated VersionCapabilities) PingRS {
 	return PingRS{
 		Version: r.Version,
 		Warnings: Warning{
@@ -69,8 +93,8 @@ type handshakeActionJSON struct {
 	Supports []string `json:"supports,omitempty"`
 }
 
-func parseCapabilities(echoJSON string) (map[string]ActionCapabilities, error) {
-	result := make(map[string]ActionCapabilities)
+func parseCapabilities(echoJSON string) (VersionCapabilities, error) {
+	result := make(VersionCapabilities)
 	if echoJSON == "" {
 		return result, nil
 	}
@@ -95,7 +119,7 @@ func parseCapabilities(echoJSON string) (map[string]ActionCapabilities, error) {
 
 // A version without actions is encoded as an empty list (AlpineBits 2024-10
 // §3.2).
-func encodeCapabilities(caps map[string]ActionCapabilities) string {
+func encodeCapabilities(caps VersionCapabilities) string {
 	data := handshakeJSON{Versions: []handshakeVersionJSON{}}
 	for _, version := range slices.Backward(slices.Sorted(maps.Keys(caps))) {
 		v := handshakeVersionJSON{Version: version, Actions: []handshakeActionJSON{}}

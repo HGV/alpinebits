@@ -214,8 +214,8 @@ func (r *Router) latest(xmlBody bool) *versionRouter {
 
 // handshake negotiates every version both sides support, whichever version
 // header the OTA_Ping came with (AlpineBits §3.2), and saves the result.
-func (r *Router) handshake(ctx context.Context, user string, clientCaps map[string]ActionCapabilities) (map[string]ActionCapabilities, error) {
-	negotiated := make(map[string]ActionCapabilities)
+func (r *Router) handshake(ctx context.Context, user string, clientCaps VersionCapabilities) (VersionCapabilities, error) {
+	negotiated := make(VersionCapabilities)
 	for name, vr := range r.versions {
 		if announced, ok := clientCaps[name]; ok {
 			negotiated[name] = Intersect(vr.serverCapabilities(), announced)

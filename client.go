@@ -132,13 +132,18 @@ func (e *ServerError) Error() string {
 	return fmt.Sprintf("alpinebits: server error (status %d): %s", e.StatusCode, e.Message)
 }
 
-// Handshake announces caps (keyed by handshake action name) for the client's
-// version and returns what the server agreed to for that version.
-func (c *Client) Handshake(ctx context.Context, caps ActionCapabilities) (ActionCapabilities, error) {
-	version := c.version.Name()
+// Handshake announces caps, keyed by version name and then by handshake action
+// name, and returns what the server agreed to in the same shape. A version
+// missing from the result is one the server does not support.
+//
+// Announce every version you support in one handshake: servers keep only the
+// last handshake, so one per version would leave only the last version
+// negotiated (AlpineBits §3.2). The ping is sent with the client's version
+// header, but the client's version need not be among those announced.
+func (c *Client) Handshake(ctx context.Context, caps VersionCapabilities) (VersionCapabilities, error) {
 	rq := PingRQ{
 		Version:  OTAVersion,
-		EchoData: EchoData{Message: encodeCapabilities(map[string]ActionCapabilities{version: caps})},
+		EchoData: EchoData{Message: encodeCapabilities(caps)},
 	}
 
 	rs, err := c.Send(ctx, handshakeAction, rq)
@@ -150,11 +155,7 @@ func (c *Client) Handshake(ctx context.Context, caps ActionCapabilities) (Action
 	if err != nil {
 		return nil, fmt.Errorf("alpinebits: parse negotiated capabilities: %w", err)
 	}
-	actions, ok := negotiated[version]
-	if !ok {
-		return nil, fmt.Errorf("alpinebits: server does not support version %s", version)
-	}
-	return actions, nil
+	return negotiated, nil
 }
 
 func multipartBody(action string, reqXML []byte) (*bytes.Buffer, string, error) {

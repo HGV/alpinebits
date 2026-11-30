@@ -13,30 +13,30 @@ import (
 type ClientStore interface {
 	// Load returns what the client negotiated, by version; ok is false if it
 	// never did a handshake.
-	Load(ctx context.Context, user string) (negotiated map[string]ActionCapabilities, ok bool, err error)
+	Load(ctx context.Context, user string) (negotiated VersionCapabilities, ok bool, err error)
 	// Save replaces what the client negotiated.
-	Save(ctx context.Context, user string, negotiated map[string]ActionCapabilities) error
+	Save(ctx context.Context, user string, negotiated VersionCapabilities) error
 }
 
 // InMemoryClientStore is a ClientStore for tests and single instance servers:
 // it is lost on restart and not shared between instances.
 type InMemoryClientStore struct {
 	mu   sync.RWMutex
-	data map[string]map[string]ActionCapabilities
+	data map[string]VersionCapabilities
 }
 
 func NewInMemoryClientStore() *InMemoryClientStore {
-	return &InMemoryClientStore{data: make(map[string]map[string]ActionCapabilities)}
+	return &InMemoryClientStore{data: make(map[string]VersionCapabilities)}
 }
 
-func (s *InMemoryClientStore) Load(_ context.Context, user string) (map[string]ActionCapabilities, bool, error) {
+func (s *InMemoryClientStore) Load(_ context.Context, user string) (VersionCapabilities, bool, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	negotiated, ok := s.data[user]
 	return negotiated, ok, nil
 }
 
-func (s *InMemoryClientStore) Save(_ context.Context, user string, negotiated map[string]ActionCapabilities) error {
+func (s *InMemoryClientStore) Save(_ context.Context, user string, negotiated VersionCapabilities) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.data[user] = negotiated
