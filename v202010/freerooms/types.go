@@ -6,7 +6,6 @@ import (
 	"encoding/xml"
 
 	"github.com/HGV/alpinebits"
-	"github.com/HGV/alpinebits/internal/rules"
 	"github.com/HGV/x/timex"
 )
 
@@ -90,7 +89,7 @@ func (i Inventory) IsRoom() bool {
 // Count returns the Count of the InvCount with CountType t, 0 if there is
 // none (§4.1.1).
 func (i Inventory) Count(t CountType) int {
-	for _, c := range rules.Items(i.InvCounts) {
+	for _, c := range alpinebits.Items(i.InvCounts) {
 		if c.CountType == t {
 			return c.Count
 		}
@@ -100,7 +99,7 @@ func (i Inventory) Count(t CountType) int {
 
 func (i Inventory) total() int {
 	n := 0
-	for _, c := range rules.Items(i.InvCounts) {
+	for _, c := range alpinebits.Items(i.InvCounts) {
 		n += c.Count
 	}
 	return n

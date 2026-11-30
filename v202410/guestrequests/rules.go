@@ -86,11 +86,11 @@ func (c *checker) hotelReservation(at alpinebits.Path, res HotelReservation) {
 			c.Required(at, "ResGlobalInfo required")
 		}
 	}
-	c.roomStays(at, status, rules.Items(res.RoomStays))
+	c.roomStays(at, status, alpinebits.Items(res.RoomStays))
 	// 2024-10: Services, which RoomStays refer to by ServiceRPH.
-	rphs := c.services(at, rules.Items(res.Services))
-	for j, stay := range rules.Items(res.RoomStays) {
-		for k, ref := range rules.Items(stay.ServiceRPHs) {
+	rphs := c.services(at, alpinebits.Items(res.Services))
+	for j, stay := range alpinebits.Items(res.RoomStays) {
+		for k, ref := range alpinebits.Items(stay.ServiceRPHs) {
 			if !rphs[ref.RPH] {
 				c.Invalid(at.At("RoomStay", j).At("ServiceRPH", k), "ServiceRPH %s refers to no Service", ref.RPH)
 			}
@@ -303,7 +303,7 @@ func (c *checker) paymentCard(at alpinebits.Path, p PaymentCard) {
 
 func (c *checker) resGlobalInfo(at alpinebits.Path, status ResStatus, g ResGlobalInfo) {
 	seen := make(map[CommentName]bool)
-	for k, m := range rules.Items(g.Comments) {
+	for k, m := range alpinebits.Items(g.Comments) {
 		mat := at.At("Comment", k)
 		if seen[m.Name] {
 			c.Invalid(mat, "duplicate Name %s", m.Name)
@@ -329,7 +329,7 @@ func (c *checker) resGlobalInfo(at alpinebits.Path, status ResStatus, g ResGloba
 	// RequestCodes are distinct per CodeContext, and ALPINEBITS only defines
 	// PETS.
 	codes := make(map[[2]string]bool)
-	for k, r := range rules.Items(g.SpecialRequests) {
+	for k, r := range alpinebits.Items(g.SpecialRequests) {
 		rat := at.At("SpecialRequest", k)
 		switch {
 		case rules.Blank(r.RequestCode):
@@ -345,7 +345,7 @@ func (c *checker) resGlobalInfo(at alpinebits.Path, status ResStatus, g ResGloba
 	}
 	// 2024-10: deposits, whose attributes §4.2.2 requires although the XSD
 	// does not.
-	for k, p := range rules.Items(g.DepositPayments) {
+	for k, p := range alpinebits.Items(g.DepositPayments) {
 		c.guaranteePayment(at.At("GuaranteePayment", k), p)
 	}
 	if g.CancelPenalty != nil && status == ResStatusRequested {

@@ -18,12 +18,12 @@ func ValidateReadRQ(rq ReadRQ, caps []alpinebits.Capability) alpinebits.Errors {
 // XSD cannot express. Whether the IDs are known is up to the handler.
 func ValidateNotifReportRQ(rq NotifReportRQ, _ []alpinebits.Capability) alpinebits.Errors {
 	c := rules.New(nil)
-	for i, w := range rules.Items(rq.Warnings) {
+	for i, w := range alpinebits.Items(rq.Warnings) {
 		if rules.Blank(w.RecordID) {
 			c.Required(alpinebits.At("Warning", i), "RecordID required")
 		}
 	}
-	for i, res := range rules.Items(rq.HotelReservations) {
+	for i, res := range alpinebits.Items(rq.HotelReservations) {
 		at := alpinebits.At("HotelReservation", i)
 		if rules.Blank(res.UniqueID.ID) {
 			c.Required(at.Field("UniqueID"), "ID required")
@@ -101,11 +101,11 @@ func (c *checker) hotelReservation(at alpinebits.Path, res HotelReservation) {
 			c.Required(at, "ResGlobalInfo required")
 		}
 	}
-	c.roomStays(at, status, rules.Items(res.RoomStays))
+	c.roomStays(at, status, alpinebits.Items(res.RoomStays))
 	// Services, which RoomStays refer to by ServiceRPH.
-	rphs := c.services(at, rules.Items(res.Services))
-	for j, stay := range rules.Items(res.RoomStays) {
-		for k, ref := range rules.Items(stay.ServiceRPHs) {
+	rphs := c.services(at, alpinebits.Items(res.Services))
+	for j, stay := range alpinebits.Items(res.RoomStays) {
+		for k, ref := range alpinebits.Items(stay.ServiceRPHs) {
 			if !rphs[ref.RPH] {
 				c.Invalid(at.At("RoomStay", j).At("ServiceRPH", k), "ServiceRPH %s refers to no Service", ref.RPH)
 			}
@@ -113,7 +113,7 @@ func (c *checker) hotelReservation(at alpinebits.Path, res HotelReservation) {
 	}
 	// 2026-10: guests, which RoomStays refer to by ResGuestRPH.
 	guests := make(map[string]bool)
-	for k, g := range rules.Items(res.ResGuests) {
+	for k, g := range alpinebits.Items(res.ResGuests) {
 		if g.ResGuestRPH == "" {
 			continue
 		}
@@ -122,7 +122,7 @@ func (c *checker) hotelReservation(at alpinebits.Path, res HotelReservation) {
 		}
 		guests[g.ResGuestRPH] = true
 	}
-	for j, stay := range rules.Items(res.RoomStays) {
+	for j, stay := range alpinebits.Items(res.RoomStays) {
 		for _, ref := range stay.ResGuestRPHs {
 			if !guests[ref] {
 				c.Invalid(at.At("RoomStay", j), "ResGuestRPH %s refers to no ResGuest", ref)
@@ -358,7 +358,7 @@ func (c *checker) paymentCard(at alpinebits.Path, p PaymentCard) {
 
 func (c *checker) resGlobalInfo(at alpinebits.Path, status ResStatus, g ResGlobalInfo) {
 	seen := make(map[CommentName]bool)
-	for k, m := range rules.Items(g.Comments) {
+	for k, m := range alpinebits.Items(g.Comments) {
 		mat := at.At("Comment", k)
 		if seen[m.Name] {
 			c.Invalid(mat, "duplicate Name %s", m.Name)
@@ -383,7 +383,7 @@ func (c *checker) resGlobalInfo(at alpinebits.Path, status ResStatus, g ResGloba
 	// RequestCodes are distinct per CodeContext, and ALPINEBITS only defines
 	// PETS.
 	codes := make(map[[2]string]bool)
-	for k, r := range rules.Items(g.SpecialRequests) {
+	for k, r := range alpinebits.Items(g.SpecialRequests) {
 		rat := at.At("SpecialRequest", k)
 		switch {
 		case rules.Blank(r.RequestCode):
@@ -398,11 +398,11 @@ func (c *checker) resGlobalInfo(at alpinebits.Path, status ResStatus, g ResGloba
 		codes[code] = true
 	}
 	// Deposits, whose attributes §4.2.2 requires although the XSD does not.
-	for k, p := range rules.Items(g.DepositPayments) {
+	for k, p := range alpinebits.Items(g.DepositPayments) {
 		c.guaranteePayment(at.At("GuaranteePayment", k), p)
 	}
 	// 2026-10: the original booking ID.
-	for k, id := range rules.Items(g.HotelReservationIDs) {
+	for k, id := range alpinebits.Items(g.HotelReservationIDs) {
 		if id.ResIDType == 14 && rules.Blank(id.ResIDValue) {
 			c.Required(at.At("HotelReservationID", k), "ResID_Value required with ResID_Type 14")
 		}

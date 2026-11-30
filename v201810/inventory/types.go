@@ -6,7 +6,6 @@ import (
 	"encoding/xml"
 
 	"github.com/HGV/alpinebits"
-	"github.com/HGV/alpinebits/internal/rules"
 )
 
 type HotelDescriptiveContentNotifRQ struct {
@@ -66,7 +65,7 @@ func (g GuestRoom) MinFull() int {
 // MultimediaDescription returns the MultimediaDescription with the given
 // InfoCode, or nil.
 func (g GuestRoom) MultimediaDescription(code InfoCode) *MultimediaDescription {
-	mds := rules.Items(g.MultimediaDescriptions)
+	mds := alpinebits.Items(g.MultimediaDescriptions)
 	for i := range mds {
 		if mds[i].InfoCode == code {
 			return &mds[i]

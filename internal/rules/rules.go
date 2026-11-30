@@ -169,12 +169,3 @@ func decimals(code string) (int, bool) {
 func Blank(s string) bool {
 	return strings.TrimSpace(s) == ""
 }
-
-// Items returns the elements of an optional container. Containers are *[]T
-// because encoding/xml writes an empty slice as an empty element.
-func Items[T any](s *[]T) []T {
-	if s == nil {
-		return nil
-	}
-	return *s
-}

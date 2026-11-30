@@ -37,22 +37,22 @@ type checker struct{ *rules.Checker }
 // amounts checks that the amounts of plan are in its CurrencyCode (§4.5.1).
 func (c *checker) amounts(at alpinebits.Path, plan RatePlan) {
 	code := plan.CurrencyCode
-	for j, r := range rules.Items(plan.Rates) {
+	for j, r := range alpinebits.Items(plan.Rates) {
 		rat := at.At("Rate", j)
-		for k, b := range rules.Items(r.BaseByGuestAmts) {
+		for k, b := range alpinebits.Items(r.BaseByGuestAmts) {
 			bat := rat.At("BaseByGuestAmt", k)
 			if b.CurrencyCode != "" && b.CurrencyCode != code {
 				c.Invalid(bat, "CurrencyCode %s differs from RatePlan CurrencyCode %s", b.CurrencyCode, code)
 			}
 			c.Amount(bat, "AmountAfterTax", b.AmountAfterTax, code)
 		}
-		for k, a := range rules.Items(r.AdditionalGuestAmounts) {
+		for k, a := range alpinebits.Items(r.AdditionalGuestAmounts) {
 			if a.Amount != nil {
 				c.Amount(rat.At("AdditionalGuestAmount", k), "Amount", *a.Amount, code)
 			}
 		}
 	}
-	for j, s := range rules.Items(plan.Supplements) {
+	for j, s := range alpinebits.Items(plan.Supplements) {
 		if s.Amount != nil {
 			c.Amount(at.At("Supplement", j), "Amount", *s.Amount, code)
 		}

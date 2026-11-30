@@ -86,7 +86,7 @@ func (c *checker) hotelReservation(at alpinebits.Path, res HotelReservation) {
 			c.Required(at, "ResGlobalInfo required")
 		}
 	}
-	c.roomStays(at, status, rules.Items(res.RoomStays))
+	c.roomStays(at, status, alpinebits.Items(res.RoomStays))
 	if g := res.ResGlobalInfo; g != nil {
 		c.resGlobalInfo(at.Field("ResGlobalInfo"), status, *g)
 	}
@@ -246,7 +246,7 @@ func (c *checker) paymentCard(at alpinebits.Path, p PaymentCard) {
 
 func (c *checker) resGlobalInfo(at alpinebits.Path, status ResStatus, g ResGlobalInfo) {
 	seen := make(map[CommentName]bool)
-	for k, m := range rules.Items(g.Comments) {
+	for k, m := range alpinebits.Items(g.Comments) {
 		mat := at.At("Comment", k)
 		if seen[m.Name] {
 			c.Invalid(mat, "duplicate Name %s", m.Name)
@@ -267,7 +267,7 @@ func (c *checker) resGlobalInfo(at alpinebits.Path, status ResStatus, g ResGloba
 	// 2022-10: RequestCodes are distinct per CodeContext, and ALPINEBITS only
 	// defines PETS.
 	codes := make(map[[2]string]bool)
-	for k, r := range rules.Items(g.SpecialRequests) {
+	for k, r := range alpinebits.Items(g.SpecialRequests) {
 		rat := at.At("SpecialRequest", k)
 		switch {
 		case rules.Blank(r.RequestCode):

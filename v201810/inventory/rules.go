@@ -80,12 +80,12 @@ func (c *checker) category(at alpinebits.Path, g GuestRoom) {
 		c.Invalid(at, "MaxChildOccupancy exceeds MaxOccupancy")
 	}
 
-	for k, a := range rules.Items(g.Amenities) {
+	for k, a := range alpinebits.Items(g.Amenities) {
 		if rules.Blank(a.RoomAmenityCode) {
 			c.Required(at.At("Amenity", k), "RoomAmenityCode required")
 		}
 	}
-	c.multimediaDescriptions(at, rules.Items(g.MultimediaDescriptions))
+	c.multimediaDescriptions(at, alpinebits.Items(g.MultimediaDescriptions))
 }
 
 func (c *checker) multimediaDescriptions(at alpinebits.Path, mds []MultimediaDescription) {
@@ -106,7 +106,7 @@ func (c *checker) multimediaDescriptions(at alpinebits.Path, mds []MultimediaDes
 			if md.ImageItems == nil {
 				c.Required(mat, "ImageItems required")
 			}
-			for j, img := range rules.Items(md.ImageItems) {
+			for j, img := range alpinebits.Items(md.ImageItems) {
 				c.Texts(mat.At("ImageItem", j), "Description", img.Descriptions)
 			}
 		}

@@ -21,12 +21,12 @@ func ValidateReadRQ(rq ReadRQ, _ []alpinebits.Capability) alpinebits.Errors {
 // cannot carry in 2018-10 (see NotifReportRS).
 func ValidateNotifReportRQ(rq NotifReportRQ, _ []alpinebits.Capability) alpinebits.Errors {
 	c := rules.New(nil)
-	for i, w := range rules.Items(rq.Warnings) {
+	for i, w := range alpinebits.Items(rq.Warnings) {
 		if rules.Blank(w.RecordID) {
 			c.Required(alpinebits.At("Warning", i), "RecordID required")
 		}
 	}
-	for i, res := range rules.Items(rq.HotelReservations) {
+	for i, res := range alpinebits.Items(rq.HotelReservations) {
 		if rules.Blank(res.UniqueID.ID) {
 			c.Required(alpinebits.At("HotelReservation", i).Field("UniqueID"), "ID required")
 		}
@@ -85,7 +85,7 @@ func (c *checker) hotelReservation(at alpinebits.Path, res HotelReservation) {
 			c.Required(at, "ResGlobalInfo required")
 		}
 	}
-	c.roomStays(at, status, rules.Items(res.RoomStays))
+	c.roomStays(at, status, alpinebits.Items(res.RoomStays))
 	if g := res.ResGlobalInfo; g != nil {
 		c.resGlobalInfo(at.Field("ResGlobalInfo"), status, *g)
 	}
@@ -242,7 +242,7 @@ func (c *checker) paymentCard(at alpinebits.Path, p PaymentCard) {
 
 func (c *checker) resGlobalInfo(at alpinebits.Path, status ResStatus, g ResGlobalInfo) {
 	seen := make(map[CommentName]bool)
-	for k, m := range rules.Items(g.Comments) {
+	for k, m := range alpinebits.Items(g.Comments) {
 		mat := at.At("Comment", k)
 		if seen[m.Name] {
 			c.Invalid(mat, "duplicate Name %s", m.Name)

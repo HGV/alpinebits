@@ -123,7 +123,7 @@ func (c *checker) ratePlan(at alpinebits.Path, plan RatePlan) {
 func (c *checker) bookingRules(at alpinebits.Path, plan RatePlan) {
 	var generic, specific bool
 	var ranged []int
-	bookingRules := rules.Items(plan.BookingRules)
+	bookingRules := alpinebits.Items(plan.BookingRules)
 	for j, r := range bookingRules {
 		rat := at.At("BookingRule", j)
 		// Empty BookingRule elements delete the booking rules (§4.4.3).
@@ -196,7 +196,7 @@ func (c *checker) petsRule(at alpinebits.Path, r BookingRule) bool {
 
 func (c *checker) lengthsOfStay(at alpinebits.Path, los *[]LengthOfStay) {
 	seen := make(map[MinMaxMessageType]bool)
-	for k, l := range rules.Items(los) {
+	for k, l := range alpinebits.Items(los) {
 		lat := at.At("LengthOfStay", k)
 		if l.Time == 0 {
 			c.Invalid(lat, "Time must be > 0")
@@ -221,7 +221,7 @@ func isDeletion(r Rate) bool {
 
 func (c *checker) rates(at alpinebits.Path, plan RatePlan) {
 	overlay := plan.RatePlanNotifType == RatePlanNotifTypeOverlay
-	rates := rules.Items(plan.Rates)
+	rates := alpinebits.Items(plan.Rates)
 	// 2026-10: every message carries the static Rate, an Overlay for control.
 	if !slices.ContainsFunc(rates, isStaticRate) {
 		c.Required(at, "static Rate required")
@@ -254,7 +254,7 @@ func (c *checker) rates(at alpinebits.Path, plan RatePlan) {
 }
 
 func (c *checker) staticRate(at alpinebits.Path, r Rate) {
-	amts := rules.Items(r.BaseByGuestAmts)
+	amts := alpinebits.Items(r.BaseByGuestAmts)
 	if len(amts) != 1 || amts[0].Type == "" {
 		c.Required(at, "static Rate requires one BaseByGuestAmt with Type")
 	} else if b := amts[0]; b != (BaseByGuestAmt{Type: b.Type}) {
@@ -269,11 +269,11 @@ func (c *checker) staticRate(at alpinebits.Path, r Rate) {
 }
 
 func (c *checker) baseByGuestAmts(at alpinebits.Path, amts *[]BaseByGuestAmt) {
-	if len(rules.Items(amts)) == 0 {
+	if len(alpinebits.Items(amts)) == 0 {
 		c.Required(at, "BaseByGuestAmt required")
 	}
 	seen := make(map[int]bool)
-	for k, b := range rules.Items(amts) {
+	for k, b := range alpinebits.Items(amts) {
 		bat := at.At("BaseByGuestAmt", k)
 		switch {
 		case b.NumberOfGuests == 0:
@@ -294,7 +294,7 @@ func (c *checker) baseByGuestAmts(at alpinebits.Path, amts *[]BaseByGuestAmt) {
 
 func (c *checker) additionalGuestAmounts(at alpinebits.Path, amts *[]AdditionalGuestAmount) {
 	adults := 0
-	for k, a := range rules.Items(amts) {
+	for k, a := range alpinebits.Items(amts) {
 		aat := at.At("AdditionalGuestAmount", k)
 		if a.Amount == nil {
 			c.Required(aat, "Amount required")
@@ -327,7 +327,7 @@ func isStaticSupplement(s Supplement) bool {
 }
 
 func (c *checker) supplements(at alpinebits.Path, plan RatePlan) {
-	supplements := rules.Items(plan.Supplements)
+	supplements := alpinebits.Items(plan.Supplements)
 	if len(supplements) == 0 {
 		return
 	}
@@ -411,7 +411,7 @@ func isDaysOfWeek(s string) bool {
 }
 
 func (c *checker) offers(at alpinebits.Path, plan RatePlan) {
-	offers := rules.Items(plan.Offers)
+	offers := alpinebits.Items(plan.Offers)
 	if len(offers) == 0 {
 		c.Required(at, "Offer required")
 		return
@@ -431,7 +431,7 @@ func (c *checker) offers(at alpinebits.Path, plan RatePlan) {
 			c.Required(oat, "Discount required")
 			continue
 		}
-		if guests := rules.Items(o.Guests); len(guests) > 0 {
+		if guests := alpinebits.Items(o.Guests); len(guests) > 0 {
 			c.Need(oat, CapabilityAcceptFamilyOffers, "family offers")
 			if family {
 				c.Invalid(oat, "at most one family offer allowed")
@@ -462,7 +462,7 @@ func (c *checker) offers(at alpinebits.Path, plan RatePlan) {
 				c.Invalid(oat, "DiscountPattern must be %s", want)
 			}
 		}
-		if rates := rules.Items(plan.Rates); len(rates) > 0 && isStaticRate(rates[0]) && rates[0].UnitMultiplier > 1 {
+		if rates := alpinebits.Items(plan.Rates); len(rates) > 0 && isStaticRate(rates[0]) && rates[0].UnitMultiplier > 1 {
 			c.Invalid(oat, "free nights offers require UnitMultiplier 1")
 		}
 	}
@@ -472,13 +472,13 @@ func (c *checker) offerRuleCapabilities(at alpinebits.Path, r OfferRule) {
 	if r.MinAdvancedBookingOffset != "" || r.MaxAdvancedBookingOffset != "" {
 		c.Need(at, CapabilityAcceptOfferRuleBookingOffset, "MinAdvancedBookingOffset and MaxAdvancedBookingOffset")
 	}
-	if len(rules.Items(r.LengthsOfStay)) > 0 || r.DOWRestrictions != nil {
+	if len(alpinebits.Items(r.LengthsOfStay)) > 0 || r.DOWRestrictions != nil {
 		c.Need(at, CapabilityAcceptOfferRuleDOWLOS, "DOW and LOS restrictions in OfferRule")
 	}
 }
 
 func (c *checker) firstOffer(at alpinebits.Path, o Offer) {
-	if o.Discount != nil || len(rules.Items(o.Guests)) > 0 {
+	if o.Discount != nil || len(alpinebits.Items(o.Guests)) > 0 {
 		c.Invalid(at, "first Offer must have no Discount and no Guest")
 	}
 	if o.OfferRules == nil || o.OfferRules.OfferRule == nil {
@@ -564,22 +564,22 @@ func (c *checker) codesAndCurrencies(plans []RatePlan) {
 // amounts checks that the amounts of plan are in its CurrencyCode.
 func (c *checker) amounts(at alpinebits.Path, plan RatePlan) {
 	code := plan.CurrencyCode
-	for j, r := range rules.Items(plan.Rates) {
+	for j, r := range alpinebits.Items(plan.Rates) {
 		rat := at.At("Rate", j)
-		for k, b := range rules.Items(r.BaseByGuestAmts) {
+		for k, b := range alpinebits.Items(r.BaseByGuestAmts) {
 			bat := rat.At("BaseByGuestAmt", k)
 			if b.CurrencyCode != "" && b.CurrencyCode != code {
 				c.Invalid(bat, "CurrencyCode %s differs from RatePlan CurrencyCode %s", b.CurrencyCode, code)
 			}
 			c.Amount(bat, "AmountAfterTax", b.AmountAfterTax, code)
 		}
-		for k, a := range rules.Items(r.AdditionalGuestAmounts) {
+		for k, a := range alpinebits.Items(r.AdditionalGuestAmounts) {
 			if a.Amount != nil {
 				c.Amount(rat.At("AdditionalGuestAmount", k), "Amount", *a.Amount, code)
 			}
 		}
 	}
-	for j, s := range rules.Items(plan.Supplements) {
+	for j, s := range alpinebits.Items(plan.Supplements) {
 		if s.Amount != nil {
 			c.Amount(at.At("Supplement", j), "Amount", *s.Amount, code)
 		}
@@ -597,18 +597,18 @@ func CheckInventory(rq HotelRatePlanNotifRQ, categories map[string]struct{}) alp
 	}
 	for i, plan := range rq.RatePlans.RatePlans {
 		at := alpinebits.At("RatePlan", i)
-		for j, r := range rules.Items(plan.BookingRules) {
+		for j, r := range alpinebits.Items(plan.BookingRules) {
 			// 2026-10: pets' BookingRules have Code ANY.
 			if r.Code != "" && r.CodeContext != CodeContextAlpineBitsPets {
 				known(at.At("BookingRule", j), r.Code)
 			}
 		}
-		for j, r := range rules.Items(plan.Rates) {
+		for j, r := range alpinebits.Items(plan.Rates) {
 			if r.InvTypeCode != "" {
 				known(at.At("Rate", j), r.InvTypeCode)
 			}
 		}
-		for j, s := range rules.Items(plan.Supplements) {
+		for j, s := range alpinebits.Items(plan.Supplements) {
 			if p := s.PrerequisiteInventory; p != nil && p.InvType == PrerequisiteInvTypeRoomType {
 				known(at.At("Supplement", j).Field("PrerequisiteInventory"), p.InvCode)
 			}

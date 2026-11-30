@@ -86,7 +86,7 @@ func (c *checker) inventory(at alpinebits.Path, inv Inventory) bool {
 		}
 	}
 	seen := make(map[CountType]bool)
-	for k, n := range rules.Items(inv.InvCounts) {
+	for k, n := range alpinebits.Items(inv.InvCounts) {
 		nat := at.At("InvCount", k)
 		switch n.CountType {
 		case CountTypeOutOfOrder:
