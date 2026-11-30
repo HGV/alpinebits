@@ -46,6 +46,7 @@ func pushFreeRooms(ctx context.Context, r alpinebits.Request[freerooms.HotelInvC
 ```
 
 - `alpinebits.Reject(errs...)` answers with an AlpineBits error response. Any other error answers 500 and is logged.
+- To ask the client for a complete set, add `alpinebits.RequestCompleteSet(alpinebits.StatusSendFreeRooms)` to the errors you reject with, or pass `alpinebits.RequestCompleteSetWarning(...)` to `OK`.
 - The router checks responses only against the XSD. When you build guest requests, skip the ones that break the rules:
 
   ```go
@@ -82,8 +83,14 @@ rs, err := c.Send(ctx, v202410.ActionHotelInvCountNotif, rq)
 if se, ok := errors.AsType[*alpinebits.ServerError](err); ok {
 	// No AlpineBits response: HTTP error or "ERROR:" text. Retry on status 500.
 }
-if rs != nil && rs.Errors != nil {
-	// The server rejected the request.
+if err != nil {
+	return err
+}
+if rej, ok := errors.AsType[*alpinebits.Rejection](rs.Err()); ok {
+	// The server rejected the request; rej.Errors lists why.
+}
+if rs.RequestsCompleteSet(alpinebits.StatusSendFreeRooms) {
+	// Send all free rooms next time.
 }
 ```
 

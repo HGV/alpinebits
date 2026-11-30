@@ -103,6 +103,19 @@ func NewWarning(msg string) Warning {
 	return Warning{Type: ErrTypeAdvisory, Message: msg}
 }
 
+// RequestCompleteSet asks the client to send a complete set of the data
+// status names, in a rejected response: pass it to Reject. Status is one of
+// the StatusSend constants; StatusSendHandshake needs 2024-10 or later.
+func RequestCompleteSet(status Status) Error {
+	return Error{Type: ErrTypeAdvisory, Status: status}
+}
+
+// RequestCompleteSetWarning asks the same as RequestCompleteSet in a
+// successful response: pass it to OK.
+func RequestCompleteSetWarning(status Status) Warning {
+	return Warning{Type: ErrTypeAdvisory, Status: status}
+}
+
 // Response is embedded by every response type. Handlers return OK; error
 // responses are built by the router, as the XSD forbids Errors next to
 // Success or Warnings.
@@ -123,12 +136,28 @@ func OK(warnings ...Warning) Response {
 	return r
 }
 
+// RequestsCompleteSet reports whether the server asked for a complete set
+// with status, in a warning or an error.
+func (r Response) RequestsCompleteSet(status Status) bool {
+	return r.Warnings.HasStatus(status) || r.Errors.HasStatus(status)
+}
+
+// Err returns the errors of a rejected response as a *Rejection, or nil if
+// the server accepted the request.
+func (r Response) Err() error {
+	if r.Errors == nil || len(*r.Errors) == 0 {
+		return nil
+	}
+	return &Rejection{Errors: *r.Errors}
+}
+
 // setErrors is required of response types by NewAction.
 func (r *Response) setErrors(errs Errors) {
 	*r = Response{Version: OTAVersion, Errors: &errs}
 }
 
-// Rejection is the error returned by Reject.
+// Rejection is the error returned by Reject on the server, and by
+// Response.Err on the client.
 type Rejection struct {
 	Errors Errors
 }
