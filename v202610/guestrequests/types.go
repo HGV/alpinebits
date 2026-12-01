@@ -25,6 +25,8 @@ type (
 	Commission              = guestrequests202410.Commission
 	CommissionPayableAmount = guestrequests202410.CommissionPayableAmount
 	MealsIncluded           = guestrequests202410.MealsIncluded
+	MealPlanCode            = guestrequests202410.MealPlanCode
+	Remark                  = guestrequests202410.Remark
 	GuestCount              = guestrequests202410.GuestCount
 	TimeSpan                = guestrequests202410.TimeSpan
 	StartDateWindow         = guestrequests202410.StartDateWindow
@@ -77,7 +79,19 @@ const (
 
 	CommentNameIncludedServices = guestrequests202410.CommentNameIncludedServices
 	CommentNameCustomerComment  = guestrequests202410.CommentNameCustomerComment
-	CommentNameAdditionalInfo   = guestrequests202410.CommentNameAdditionalInfo
+
+	MealPlanCodeAllInclusive    = guestrequests202410.MealPlanCodeAllInclusive
+	MealPlanCodeBedAndBreakfast = guestrequests202410.MealPlanCodeBedAndBreakfast
+	MealPlanCodeFullBoard       = guestrequests202410.MealPlanCodeFullBoard
+	MealPlanCodeHalfBoard       = guestrequests202410.MealPlanCodeHalfBoard
+	MealPlanCodeRoomOnly        = guestrequests202410.MealPlanCodeRoomOnly
+
+	RemarkNewsletterYes = guestrequests202410.RemarkNewsletterYes
+	RemarkNewsletterNo  = guestrequests202410.RemarkNewsletterNo
+	RemarkCatalogYes    = guestrequests202410.RemarkCatalogYes
+	RemarkCatalogNo     = guestrequests202410.RemarkCatalogNo
+
+	CommentNameAdditionalInfo = guestrequests202410.CommentNameAdditionalInfo
 
 	UniqueIDTypeReservation  = guestrequests202410.UniqueIDTypeReservation
 	UniqueIDTypeCancellation = guestrequests202410.UniqueIDTypeCancellation

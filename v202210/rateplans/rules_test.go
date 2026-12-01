@@ -81,20 +81,20 @@ func TestRulesMatch202010(t *testing.T) {
 			r.MealsIncluded, r.RateTimeUnit = nil, ""
 			second := *r
 			second.BaseByGuestAmts = nil
-			r.BaseByGuestAmts = &[]BaseByGuestAmt{{Type: BaseByGuestAmtType7, NumberOfGuests: 2}}
+			r.BaseByGuestAmts = &[]BaseByGuestAmt{{Type: BaseByGuestAmtTypePerPerson, NumberOfGuests: 2}}
 			*p.Rates = append(*p.Rates, second)
 		}},
 		{"date depending Rate", func(rq *HotelRatePlanNotifRQ) {
 			r := &(*plan(rq).Rates)[1]
 			r.InvTypeCode, r.End = " ", nil
-			two := BaseByGuestAmt{NumberOfGuests: 2, AgeQualifyingCode: AgeQualifyingCode10, AmountAfterTax: 96}
+			two := BaseByGuestAmt{NumberOfGuests: 2, AgeQualifyingCode: AgeQualifyingCodeAdult, AmountAfterTax: 96}
 			usd := two
 			usd.CurrencyCode = "USD"
 			r.BaseByGuestAmts = &[]BaseByGuestAmt{{}, two, usd}
 			r.AdditionalGuestAmounts = &[]AdditionalGuestAmount{
 				{AgeQualifyingCode: 8}, {AgeQualifyingCode: 7, Amount: new(alpinebits.Decimal(1.5555))},
-				{AgeQualifyingCode: AgeQualifyingCode10, Amount: new(alpinebits.Decimal(1)), MinAge: 5, MaxAge: 3},
-				{AgeQualifyingCode: AgeQualifyingCode10, Amount: new(alpinebits.Decimal(1))},
+				{AgeQualifyingCode: AgeQualifyingCodeAdult, Amount: new(alpinebits.Decimal(1)), MinAge: 5, MaxAge: 3},
+				{AgeQualifyingCode: AgeQualifyingCodeAdult, Amount: new(alpinebits.Decimal(1))},
 			}
 		}},
 		{"overlapping Rates", func(rq *HotelRatePlanNotifRQ) {
@@ -110,7 +110,7 @@ func TestRulesMatch202010(t *testing.T) {
 		}},
 		{"date depending Supplement", func(rq *HotelRatePlanNotifRQ) {
 			s := &(*plan(rq).Supplements)[1]
-			s.InvCode, s.End, s.ChargeTypeCode = " ", nil, ChargeTypeCode1
+			s.InvCode, s.End, s.ChargeTypeCode = " ", nil, ChargeTypeCodeDaily
 			s.PrerequisiteInventory = &PrerequisiteInventory{InvType: PrerequisiteInvTypeAlpineBitsDOW, InvCode: "1111111"}
 		}},
 		{"static Supplements per InvCode", func(rq *HotelRatePlanNotifRQ) {
@@ -129,12 +129,12 @@ func TestRulesMatch202010(t *testing.T) {
 			o := &(*plan(rq).Offers)[0]
 			o.Discount = &Discount{Percent: 100}
 			o.OfferRules.OfferRule.Occupancies = []Occupancy{
-				{AgeQualifyingCode: AgeQualifyingCode10, MinAge: 19}, {AgeQualifyingCode: AgeQualifyingCode10},
-				{AgeQualifyingCode: AgeQualifyingCode8, MinAge: 5, MaxAge: 3, MaxOccupancy: 100}, {AgeQualifyingCode: AgeQualifyingCode8},
+				{AgeQualifyingCode: AgeQualifyingCodeAdult, MinAge: 19}, {AgeQualifyingCode: AgeQualifyingCodeAdult},
+				{AgeQualifyingCode: AgeQualifyingCodeChild, MinAge: 5, MaxAge: 3, MaxOccupancy: 100}, {AgeQualifyingCode: AgeQualifyingCodeChild},
 			}
 		}},
 		{"no adult Occupancy", func(rq *HotelRatePlanNotifRQ) {
-			(*plan(rq).Offers)[0].OfferRules.OfferRule.Occupancies = []Occupancy{{AgeQualifyingCode: AgeQualifyingCode8}}
+			(*plan(rq).Offers)[0].OfferRules.OfferRule.Occupancies = []Occupancy{{AgeQualifyingCode: AgeQualifyingCodeChild}}
 		}},
 		{"Offers without OfferRule and Discount", func(rq *HotelRatePlanNotifRQ) {
 			p := plan(rq)
@@ -143,8 +143,8 @@ func TestRulesMatch202010(t *testing.T) {
 		}},
 		{"family offers", func(rq *HotelRatePlanNotifRQ) {
 			p := plan(rq)
-			(*p.Offers)[0].OfferRules.OfferRule.Occupancies = []Occupancy{{AgeQualifyingCode: AgeQualifyingCode10}, {AgeQualifyingCode: AgeQualifyingCode8}}
-			family := Offer{Discount: &Discount{Percent: 50, NightsRequired: 1}, Guests: &[]Guest{{AgeQualifyingCode: AgeQualifyingCode10}}}
+			(*p.Offers)[0].OfferRules.OfferRule.Occupancies = []Occupancy{{AgeQualifyingCode: AgeQualifyingCodeAdult}, {AgeQualifyingCode: AgeQualifyingCodeChild}}
+			family := Offer{Discount: &Discount{Percent: 50, NightsRequired: 1}, Guests: &[]Guest{{AgeQualifyingCode: AgeQualifyingCodeAdult}}}
 			*p.Offers = append(*p.Offers, family, family)
 		}},
 		{"free nights offers", func(rq *HotelRatePlanNotifRQ) {
@@ -186,7 +186,7 @@ func TestValidate2022Changes(t *testing.T) {
 	rulestest.Expect(t, Validate(deletion, allCaps), nil)
 
 	rq := sample(t)
-	(*rq.RatePlans.RatePlans[0].Supplements)[0].ChargeTypeCode = ChargeTypeCode12
+	(*rq.RatePlans.RatePlans[0].Supplements)[0].ChargeTypeCode = rateplans202010.ChargeTypeCodePerStay
 	rulestest.Expect(t, rateplans202010.Validate(rq, allCaps), nil)
 	rulestest.Expect(t, Validate(rq, allCaps), []string{"RatePlan[0].Supplement[0]: ChargeTypeCode 12 not allowed"})
 }

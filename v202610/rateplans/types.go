@@ -30,6 +30,7 @@ type (
 	BaseByGuestAmtType    = rateplans202410.BaseByGuestAmtType
 	BaseByGuestAmt        = rateplans202410.BaseByGuestAmt
 	AdditionalGuestAmount = rateplans202410.AdditionalGuestAmount
+	MealPlanCode          = rateplans202410.MealPlanCode
 	MealsIncluded         = rateplans202410.MealsIncluded
 	InvType               = rateplans202410.InvType
 	ChargeTypeCode        = rateplans202410.ChargeTypeCode
@@ -55,9 +56,9 @@ const (
 	RatePlanNotifTypeNew     = rateplans202410.RatePlanNotifTypeNew
 	RatePlanNotifTypeRemove  = rateplans202410.RatePlanNotifTypeRemove
 
-	RatePlanType12      = rateplans202410.RatePlanType12
-	CodeContextRoomType = rateplans202410.CodeContextRoomType
-	TimeUnitDay         = rateplans202410.TimeUnitDay
+	RatePlanTypePromotional = rateplans202410.RatePlanTypePromotional
+	CodeContextRoomType     = rateplans202410.CodeContextRoomType
+	TimeUnitDay             = rateplans202410.TimeUnitDay
 
 	MinMaxMessageTypeSetMinLOS         = rateplans202410.MinMaxMessageTypeSetMinLOS
 	MinMaxMessageTypeSetForwardMinStay = rateplans202410.MinMaxMessageTypeSetForwardMinStay
@@ -68,24 +69,29 @@ const (
 	StatusClose       = rateplans202410.StatusClose
 	RestrictionMaster = rateplans202410.RestrictionMaster
 
-	BaseByGuestAmtType7  = rateplans202410.BaseByGuestAmtType7
-	BaseByGuestAmtType25 = rateplans202410.BaseByGuestAmtType25
+	BaseByGuestAmtTypePerPerson = rateplans202410.BaseByGuestAmtTypePerPerson
+	BaseByGuestAmtTypePerRoom   = rateplans202410.BaseByGuestAmtTypePerRoom
+
+	MealPlanCodeAllInclusive    = rateplans202410.MealPlanCodeAllInclusive
+	MealPlanCodeBedAndBreakfast = rateplans202410.MealPlanCodeBedAndBreakfast
+	MealPlanCodeFullBoard       = rateplans202410.MealPlanCodeFullBoard
+	MealPlanCodeHalfBoard       = rateplans202410.MealPlanCodeHalfBoard
+	MealPlanCodeRoomOnly        = rateplans202410.MealPlanCodeRoomOnly
 
 	InvTypeExtra = rateplans202410.InvTypeExtra
 
-	ChargeTypeCode1  = rateplans202410.ChargeTypeCode1
-	ChargeTypeCode12 = rateplans202410.ChargeTypeCode12
-	ChargeTypeCode18 = rateplans202410.ChargeTypeCode18
-	ChargeTypeCode19 = rateplans202410.ChargeTypeCode19
-	ChargeTypeCode20 = rateplans202410.ChargeTypeCode20
-	ChargeTypeCode21 = rateplans202410.ChargeTypeCode21
-	ChargeTypeCode24 = rateplans202410.ChargeTypeCode24
+	ChargeTypeCodeDaily             = rateplans202410.ChargeTypeCodeDaily
+	ChargeTypeCodePerRoomPerStay    = rateplans202410.ChargeTypeCodePerRoomPerStay
+	ChargeTypeCodePerRoomPerNight   = rateplans202410.ChargeTypeCodePerRoomPerNight
+	ChargeTypeCodePerPersonPerStay  = rateplans202410.ChargeTypeCodePerPersonPerStay
+	ChargeTypeCodePerPersonPerNight = rateplans202410.ChargeTypeCodePerPersonPerNight
+	ChargeTypeCodeItem              = rateplans202410.ChargeTypeCodeItem
 
 	PrerequisiteInvTypeAlpineBitsDOW = rateplans202410.PrerequisiteInvTypeAlpineBitsDOW
 	PrerequisiteInvTypeRoomType      = rateplans202410.PrerequisiteInvTypeRoomType
 
-	AgeQualifyingCode8  = rateplans202410.AgeQualifyingCode8
-	AgeQualifyingCode10 = rateplans202410.AgeQualifyingCode10
+	AgeQualifyingCodeChild = rateplans202410.AgeQualifyingCodeChild
+	AgeQualifyingCodeAdult = rateplans202410.AgeQualifyingCodeAdult
 
 	DescriptionNameTitle       = rateplans202410.DescriptionNameTitle
 	DescriptionNameIntro       = rateplans202410.DescriptionNameIntro

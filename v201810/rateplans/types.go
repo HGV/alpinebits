@@ -71,7 +71,7 @@ const (
 type RatePlanType string
 
 const (
-	RatePlanType12 RatePlanType = "12"
+	RatePlanTypePromotional RatePlanType = "12"
 )
 
 type RatePlan struct {
@@ -205,8 +205,8 @@ func (r Rate) DateRange() timex.DateRange {
 type BaseByGuestAmtType string
 
 const (
-	BaseByGuestAmtType7  BaseByGuestAmtType = "7"
-	BaseByGuestAmtType25 BaseByGuestAmtType = "25"
+	BaseByGuestAmtTypePerPerson BaseByGuestAmtType = "7"
+	BaseByGuestAmtTypePerRoom   BaseByGuestAmtType = "25"
 )
 
 type BaseByGuestAmt struct {
@@ -224,12 +224,23 @@ type AdditionalGuestAmount struct {
 	MaxAge            int                 `xml:"MaxAge,attr,omitempty"`
 }
 
+// MealPlanCode is from the OTA list MPT, restricted to the codes AlpineBits allows.
+type MealPlanCode string
+
+const (
+	MealPlanCodeAllInclusive    MealPlanCode = "1"
+	MealPlanCodeBedAndBreakfast MealPlanCode = "3"
+	MealPlanCodeFullBoard       MealPlanCode = "10"
+	MealPlanCodeHalfBoard       MealPlanCode = "12"
+	MealPlanCodeRoomOnly        MealPlanCode = "14"
+)
+
 type MealsIncluded struct {
-	Breakfast         bool   `xml:"Breakfast,attr,omitempty"`
-	Lunch             bool   `xml:"Lunch,attr,omitempty"`
-	Dinner            bool   `xml:"Dinner,attr,omitempty"`
-	MealPlanCodes     string `xml:"MealPlanCodes,attr,omitempty"`
-	MealPlanIndicator bool   `xml:"MealPlanIndicator,attr,omitempty"`
+	Breakfast         bool         `xml:"Breakfast,attr,omitempty"`
+	Lunch             bool         `xml:"Lunch,attr,omitempty"`
+	Dinner            bool         `xml:"Dinner,attr,omitempty"`
+	MealPlanCodes     MealPlanCode `xml:"MealPlanCodes,attr,omitempty"`
+	MealPlanIndicator bool         `xml:"MealPlanIndicator,attr,omitempty"`
 }
 
 // InvType represents the inventory type for supplements.
@@ -240,17 +251,18 @@ const (
 	InvTypeAlpineBitsExtra InvType = "ALPINEBITSEXTRA"
 )
 
-// ChargeTypeCode represents the charge type code.
+// ChargeTypeCode says how a Supplement is charged; it is from the OTA list
+// CHG, restricted to the codes AlpineBits allows.
 type ChargeTypeCode string
 
 const (
-	ChargeTypeCode1  ChargeTypeCode = "1"
-	ChargeTypeCode12 ChargeTypeCode = "12"
-	ChargeTypeCode18 ChargeTypeCode = "18"
-	ChargeTypeCode19 ChargeTypeCode = "19"
-	ChargeTypeCode20 ChargeTypeCode = "20"
-	ChargeTypeCode21 ChargeTypeCode = "21"
-	ChargeTypeCode24 ChargeTypeCode = "24"
+	ChargeTypeCodeDaily             ChargeTypeCode = "1"
+	ChargeTypeCodePerStay           ChargeTypeCode = "12"
+	ChargeTypeCodePerRoomPerStay    ChargeTypeCode = "18"
+	ChargeTypeCodePerRoomPerNight   ChargeTypeCode = "19"
+	ChargeTypeCodePerPersonPerStay  ChargeTypeCode = "20"
+	ChargeTypeCodePerPersonPerNight ChargeTypeCode = "21"
+	ChargeTypeCodeItem              ChargeTypeCode = "24"
 )
 
 type Supplement struct {
@@ -309,8 +321,8 @@ type OfferRule struct {
 type AgeQualifyingCode int
 
 const (
-	AgeQualifyingCode8  AgeQualifyingCode = 8
-	AgeQualifyingCode10 AgeQualifyingCode = 10
+	AgeQualifyingCodeChild AgeQualifyingCode = 8
+	AgeQualifyingCodeAdult AgeQualifyingCode = 10
 )
 
 type Occupancy struct {

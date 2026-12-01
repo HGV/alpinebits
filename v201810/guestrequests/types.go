@@ -157,10 +157,21 @@ type CommissionPayableAmount struct {
 	CurrencyCode string              `xml:"CurrencyCode,attr,omitempty"`
 }
 
+// MealPlanCode is from the OTA list MPT, restricted to the codes AlpineBits allows.
+type MealPlanCode string
+
+const (
+	MealPlanCodeAllInclusive    MealPlanCode = "1"
+	MealPlanCodeBedAndBreakfast MealPlanCode = "3"
+	MealPlanCodeFullBoard       MealPlanCode = "10"
+	MealPlanCodeHalfBoard       MealPlanCode = "12"
+	MealPlanCodeRoomOnly        MealPlanCode = "14"
+)
+
 // MealsIncluded requires MealPlanIndicator true.
 type MealsIncluded struct {
-	MealPlanIndicator bool   `xml:"MealPlanIndicator,attr"`
-	MealPlanCodes     string `xml:"MealPlanCodes,attr"`
+	MealPlanIndicator bool         `xml:"MealPlanIndicator,attr"`
+	MealPlanCodes     MealPlanCode `xml:"MealPlanCodes,attr"`
 }
 
 // GuestCount counts adults if Age is nil, children of that age otherwise.
@@ -255,15 +266,26 @@ type Telephone struct {
 	PhoneNumber   string        `xml:"PhoneNumber,attr"`
 }
 
-// Email has Remark "newsletter:yes" or "newsletter:no"; none means unknown.
+// Remark says whether the customer wants the newsletter (on Email) or the
+// catalog (on Address); none means unknown.
+type Remark string
+
+const (
+	RemarkNewsletterYes Remark = "newsletter:yes"
+	RemarkNewsletterNo  Remark = "newsletter:no"
+	RemarkCatalogYes    Remark = "catalog:yes"
+	RemarkCatalogNo     Remark = "catalog:no"
+)
+
+// Email has Remark RemarkNewsletterYes or RemarkNewsletterNo.
 type Email struct {
 	Value  string `xml:",chardata"`
-	Remark string `xml:"Remark,attr,omitempty"`
+	Remark Remark `xml:"Remark,attr,omitempty"`
 }
 
-// Address has Remark "catalog:yes" or "catalog:no"; none means unknown.
+// Address has Remark RemarkCatalogYes or RemarkCatalogNo.
 type Address struct {
-	Remark      string       `xml:"Remark,attr,omitempty"`
+	Remark      Remark       `xml:"Remark,attr,omitempty"`
 	AddressLine string       `xml:"AddressLine,omitempty"`
 	CityName    string       `xml:"CityName,omitempty"`
 	PostalCode  string       `xml:"PostalCode,omitempty"`
@@ -319,9 +341,16 @@ type HotelReservationID struct {
 	ResIDSourceContext string `xml:"ResID_SourceContext,attr,omitempty"`
 }
 
-// GlobalProfile describes the booking channel; ProfileType is "4".
+// ProfileType is from the OTA list PRT; AlpineBits allows only the travel
+// agent, which is the booking channel.
+type ProfileType string
+
+const ProfileTypeTravelAgent ProfileType = "4"
+
+// GlobalProfile describes the booking channel; ProfileType is
+// ProfileTypeTravelAgent.
 type GlobalProfile struct {
-	ProfileType string      `xml:"ProfileType,attr"`
+	ProfileType ProfileType `xml:"ProfileType,attr"`
 	CompanyInfo CompanyInfo `xml:"CompanyInfo"`
 }
 

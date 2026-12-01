@@ -91,7 +91,7 @@ func TestRatePlanTypesRoundTrip(t *testing.T) {
 	*p.Offers = append(*p.Offers,
 		rateplans.Offer{Discount: &rateplans.Discount{Percent: 100, NightsRequired: 4, NightsDiscounted: 1}},
 		rateplans.Offer{Discount: &rateplans.Discount{Percent: 100}, Guests: &[]rateplans.Guest{
-			{AgeQualifyingCode: rateplans.AgeQualifyingCode8, MaxAge: 5, MinCount: 0, FirstQualifyingPosition: 1, LastQualifyingPosition: 1},
+			{AgeQualifyingCode: rateplans.AgeQualifyingCodeChild, MaxAge: 5, MinCount: 0, FirstQualifyingPosition: 1, LastQualifyingPosition: 1},
 		}},
 	)
 

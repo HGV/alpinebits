@@ -66,7 +66,7 @@ func (c *checker) ratePlan(at alpinebits.Path, plan RatePlan) {
 	if plan.CurrencyCode == "" {
 		c.Required(at, "CurrencyCode required")
 	}
-	if plan.RatePlanCategory != "" && plan.RatePlanType != RatePlanType12 {
+	if plan.RatePlanCategory != "" && plan.RatePlanType != RatePlanTypePromotional {
 		c.Invalid(at, "RatePlanCategory requires RatePlanType 12")
 	}
 	if plan.RatePlanID != "" || plan.RatePlanQualifier != nil {
@@ -239,7 +239,7 @@ func (c *checker) baseByGuestAmts(at alpinebits.Path, amts *[]BaseByGuestAmt) {
 		if b.AmountAfterTax == 0 {
 			c.Required(bat, "AmountAfterTax required")
 		}
-		if b.AgeQualifyingCode != AgeQualifyingCode10 {
+		if b.AgeQualifyingCode != AgeQualifyingCodeAdult {
 			c.Invalid(bat, "AgeQualifyingCode must be 10")
 		}
 	}
@@ -256,14 +256,14 @@ func (c *checker) additionalGuestAmounts(at alpinebits.Path, amts *[]AdditionalG
 			c.Invalid(aat, "MaxAge must exceed MinAge")
 		}
 		switch a.AgeQualifyingCode {
-		case AgeQualifyingCode10:
+		case AgeQualifyingCodeAdult:
 			if adults++; adults > 1 {
 				c.Invalid(aat, "at most one adult AdditionalGuestAmount allowed")
 			}
 			if a.MinAge != 0 || a.MaxAge != 0 {
 				c.Invalid(aat, "adult AdditionalGuestAmount must have neither MinAge nor MaxAge")
 			}
-		case AgeQualifyingCode8:
+		case AgeQualifyingCodeChild:
 			if a.MinAge == 0 && a.MaxAge == 0 {
 				c.Required(aat, "child AdditionalGuestAmount requires MinAge or MaxAge")
 			}
@@ -390,7 +390,7 @@ func (c *checker) offers(at alpinebits.Path, plan RatePlan) {
 				c.Invalid(oat, "Discount of a family offer allows only Percent")
 			}
 			for k, g := range guests {
-				if g.AgeQualifyingCode != AgeQualifyingCode8 {
+				if g.AgeQualifyingCode != AgeQualifyingCodeChild {
 					c.Invalid(oat.At("Guest", k), "AgeQualifyingCode must be 8")
 				}
 			}
@@ -443,7 +443,7 @@ func (c *checker) firstOffer(at alpinebits.Path, o Offer) {
 			c.Invalid(oat, "MinOccupancy and MaxOccupancy must be at most 99")
 		}
 		switch occ.AgeQualifyingCode {
-		case AgeQualifyingCode10:
+		case AgeQualifyingCodeAdult:
 			if adult != nil {
 				c.Invalid(oat, "at most one adult Occupancy allowed")
 			} else {
@@ -452,7 +452,7 @@ func (c *checker) firstOffer(at alpinebits.Path, o Offer) {
 			if occ.MinAge > 18 {
 				c.Invalid(oat, "MinAge must be at most 18")
 			}
-		case AgeQualifyingCode8:
+		case AgeQualifyingCodeChild:
 			if child != nil {
 				c.Invalid(oat, "at most one child Occupancy allowed")
 			} else {

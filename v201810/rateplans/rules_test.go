@@ -55,7 +55,7 @@ func TestValidateCapabilities(t *testing.T) {
 	rule.LengthsOfStay = &[]LengthOfStay{{Time: 7, TimeUnit: TimeUnitDay, MinMaxMessageType: MinMaxMessageTypeSetMinLOS}}
 	*p.Offers = append(*p.Offers,
 		Offer{Discount: &Discount{Percent: 100, NightsRequired: 4, NightsDiscounted: 1, DiscountPattern: "0001"}},
-		Offer{Discount: &Discount{Percent: 100}, Guests: &[]Guest{{AgeQualifyingCode: AgeQualifyingCode8, MaxAge: 5, MinCount: 2, FirstQualifyingPosition: 1, LastQualifyingPosition: 1}}},
+		Offer{Discount: &Discount{Percent: 100}, Guests: &[]Guest{{AgeQualifyingCode: AgeQualifyingCodeChild, MaxAge: 5, MinCount: 2, FirstQualifyingPosition: 1, LastQualifyingPosition: 1}}},
 	)
 
 	rulestest.Expect(t, Validate(rq, allCaps), nil)
@@ -231,7 +231,7 @@ func TestValidateRatePlan(t *testing.T) {
 		{"date depending Supplement", func(p *RatePlan) {
 			s := &(*p.Supplements)[1]
 			s.End = nil
-			s.ChargeTypeCode = ChargeTypeCode1
+			s.ChargeTypeCode = ChargeTypeCodeDaily
 			s.PrerequisiteInventory = &PrerequisiteInventory{InvType: PrerequisiteInvTypeAlpineBitsDOW, InvCode: "1111111"}
 		}, []string{
 			"RatePlan[0].Supplement[1]: Start and End required",
@@ -262,10 +262,10 @@ func TestValidateRatePlan(t *testing.T) {
 			o := &(*p.Offers)[0]
 			o.Discount = &Discount{Percent: 100}
 			o.OfferRules.OfferRule.Occupancies = []Occupancy{
-				{AgeQualifyingCode: AgeQualifyingCode10, MinAge: 19},
-				{AgeQualifyingCode: AgeQualifyingCode10},
-				{AgeQualifyingCode: AgeQualifyingCode8, MinAge: 6, MaxAge: 3, MinOccupancy: 100},
-				{AgeQualifyingCode: AgeQualifyingCode8},
+				{AgeQualifyingCode: AgeQualifyingCodeAdult, MinAge: 19},
+				{AgeQualifyingCode: AgeQualifyingCodeAdult},
+				{AgeQualifyingCode: AgeQualifyingCodeChild, MinAge: 6, MaxAge: 3, MinOccupancy: 100},
+				{AgeQualifyingCode: AgeQualifyingCodeChild},
 			}
 		}, []string{
 			"RatePlan[0].Offer[0]: first Offer must have no Discount and no Guest",
@@ -300,10 +300,10 @@ func TestValidateRatePlan(t *testing.T) {
 			"RatePlan[0].Offer[2]: free nights offers require UnitMultiplier 1",
 		}},
 		{"family offers", func(p *RatePlan) {
-			guest := Guest{AgeQualifyingCode: AgeQualifyingCode10, MaxAge: 5, MinCount: 1, FirstQualifyingPosition: 1, LastQualifyingPosition: 1}
+			guest := Guest{AgeQualifyingCode: AgeQualifyingCodeAdult, MaxAge: 5, MinCount: 1, FirstQualifyingPosition: 1, LastQualifyingPosition: 1}
 			*p.Offers = append(*p.Offers,
 				Offer{Discount: &Discount{Percent: 100, NightsRequired: 2}, Guests: &[]Guest{guest}},
-				Offer{Discount: &Discount{Percent: 100}, Guests: &[]Guest{{AgeQualifyingCode: AgeQualifyingCode8}}},
+				Offer{Discount: &Discount{Percent: 100}, Guests: &[]Guest{{AgeQualifyingCode: AgeQualifyingCodeChild}}},
 			)
 		}, []string{
 			"RatePlan[0].Offer[1]: Discount of a family offer allows only Percent",
