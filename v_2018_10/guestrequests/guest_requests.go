@@ -123,7 +123,7 @@ type GuestCount struct {
 type TimeSpan struct {
 	Start           *timex.Date      `xml:"Start,attr,omitempty"`
 	End             *timex.Date      `xml:"End,attr,omitempty"`
-	Duration        *duration.Nights `xml:"Duration,attr"`
+	Duration        *duration.Nights `xml:"Duration,attr,omitempty"`
 	StartDateWindow *StartDateWindow `xml:"StartDateWindow"`
 }
 
