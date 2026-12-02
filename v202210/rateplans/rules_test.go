@@ -190,3 +190,19 @@ func TestValidate2022Changes(t *testing.T) {
 	rulestest.Expect(t, rateplans202010.Validate(rq, allCaps), nil)
 	rulestest.Expect(t, Validate(rq, allCaps), []string{"RatePlan[0].Supplement[0]: ChargeTypeCode 12 not allowed"})
 }
+
+// An alternative version of a master rate plan takes the offers and
+// descriptions of its master, so it needs none of its own; a master does.
+func TestValidateAlternativeRatePlan(t *testing.T) {
+	rq := sample(t)
+	p := &rq.RatePlans.RatePlans[0]
+	p.RatePlanID, p.RatePlanQualifier = "M", new(false)
+	p.Offers, p.Descriptions = nil, nil
+	rulestest.Expect(t, Validate(rq, allCaps), nil)
+
+	p.RatePlanQualifier = new(true)
+	rulestest.Expect(t, Validate(rq, allCaps), []string{
+		"RatePlan[0]: Offer required",
+		"RatePlan[0]: Description required",
+	})
+}

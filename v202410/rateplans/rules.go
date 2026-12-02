@@ -112,8 +112,14 @@ func (c *checker) ratePlan(at alpinebits.Path, plan RatePlan) {
 	c.rates(at, plan)
 	c.supplements(at, plan)
 	if complete(notif) {
-		c.offers(at, plan)
-		if len(plan.Descriptions) == 0 {
+		// An alternative version of a master rate plan (RatePlanQualifier
+		// false) is joined with the offers and descriptions of its master
+		// (§4.4.1j), so it needs none of its own.
+		master := plan.RatePlanQualifier == nil || *plan.RatePlanQualifier
+		if master || plan.Offers != nil {
+			c.offers(at, plan)
+		}
+		if master && len(plan.Descriptions) == 0 {
 			c.Required(at, "Description required")
 		}
 	} else if plan.Offers != nil {
