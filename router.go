@@ -212,13 +212,33 @@ func (r *Router) latest(xmlBody bool) *versionRouter {
 }
 
 // handshake negotiates every version both sides support, whichever version
-// header the OTA_Ping came with (AlpineBits §3.2), and saves the result.
+// header the OTA_Ping came with (AlpineBits §3.2), within the client's limit
+// if the store has one, and saves the result.
 func (r *Router) handshake(ctx context.Context, user string, clientCaps VersionCapabilities) (VersionCapabilities, error) {
+	var limit VersionCapabilities
+	var limited bool
+	if r.clientStore != nil {
+		var err error
+		if limit, limited, err = r.clientStore.Limit(ctx, user); err != nil {
+			return nil, err
+		}
+		limit = withPing(limit)
+	}
 	negotiated := make(VersionCapabilities)
 	for name, vr := range r.versions {
-		if announced, ok := clientCaps[name]; ok {
-			negotiated[name] = Intersect(vr.serverCapabilities(), announced)
+		announced, ok := clientCaps[name]
+		if !ok {
+			continue
 		}
+		offered := vr.serverCapabilities()
+		if limited {
+			allowed, ok := limit[name]
+			if !ok {
+				continue
+			}
+			offered = Intersect(offered, allowed)
+		}
+		negotiated[name] = Intersect(offered, announced)
 	}
 	if r.clientStore != nil {
 		if err := r.clientStore.Save(ctx, user, negotiated); err != nil {

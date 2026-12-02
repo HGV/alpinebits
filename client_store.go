@@ -14,6 +14,10 @@ type ClientStore interface {
 	// Load returns what the client negotiated, by version; ok is false if it
 	// never did a handshake.
 	Load(ctx context.Context, user string) (negotiated VersionCapabilities, ok bool, err error)
+	// Limit returns the most the client may negotiate, by version, such as an
+	// override set by the server's operator; ok is false if it has no limit.
+	// The handshake negotiates within it; action_OTA_Ping needs no listing.
+	Limit(ctx context.Context, user string) (limit VersionCapabilities, ok bool, err error)
 	// Save replaces what the client negotiated.
 	Save(ctx context.Context, user string, negotiated VersionCapabilities) error
 }
@@ -34,6 +38,11 @@ func (s *InMemoryClientStore) Load(_ context.Context, user string) (VersionCapab
 	defer s.mu.RUnlock()
 	negotiated, ok := s.data[user]
 	return negotiated, ok, nil
+}
+
+// Limit reports no limit: clients may negotiate everything.
+func (s *InMemoryClientStore) Limit(context.Context, string) (VersionCapabilities, bool, error) {
+	return nil, false, nil
 }
 
 func (s *InMemoryClientStore) Save(_ context.Context, user string, negotiated VersionCapabilities) error {

@@ -19,10 +19,12 @@ type EchoData struct {
 	Message string `xml:",chardata"`
 }
 
-// PingRS is the OTA_Ping response.
+// PingRS is the OTA_Ping response: Errors, or Success with the handshake
+// Warning and EchoData.
 type PingRS struct {
 	XMLName  xml.Name `xml:"http://www.opentravel.org/OTA/2003/05 OTA_PingRS"`
 	Version  string   `xml:"Version,attr"`
+	Errors   *Errors  `xml:"Errors>Error"`
 	Success  Success  `xml:"Success"`
 	Warnings Warning  `xml:"Warnings>Warning"`
 	EchoData EchoData `xml:"EchoData"`

@@ -153,6 +153,14 @@ func (c *Client) Handshake(ctx context.Context, caps VersionCapabilities) (Versi
 	if err != nil {
 		return nil, err
 	}
+	// Only the ALPINEBITS_HANDSHAKE warning says what was negotiated: an
+	// answer without it negotiated nothing, not "no version".
+	if rs.Errors != nil && len(*rs.Errors) > 0 {
+		return nil, &Rejection{Errors: *rs.Errors}
+	}
+	if rs.Warnings.Status != StatusHandshake {
+		return nil, fmt.Errorf("alpinebits: handshake answer without %s warning", StatusHandshake)
+	}
 
 	negotiated, err := parseCapabilities(rs.Warnings.Message)
 	if err != nil {

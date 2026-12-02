@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 )
 
@@ -31,5 +32,52 @@ func TestSendServerError(t *testing.T) {
 		if se, ok := errors.AsType[*ServerError](err); !ok || *se != tt.want {
 			t.Errorf("%d %q: got %v, want %+v", tt.status, tt.body, err, tt.want)
 		}
+	}
+}
+
+func TestHandshakeAnswer(t *testing.T) {
+	v := NewVersion("2024-10", nopValidator{})
+	rs := func(body string) string {
+		return `<OTA_PingRS xmlns="http://www.opentravel.org/OTA/2003/05" Version="1.0">` + body + `</OTA_PingRS>`
+	}
+	tests := []struct {
+		name    string
+		body    string
+		want    VersionCapabilities
+		wantErr string
+	}{
+		{"negotiated", rs(`<Success/><Warnings><Warning Type="11" Status="ALPINEBITS_HANDSHAKE">` +
+			`{"versions":[{"version":"2024-10","actions":[{"action":"action_A","supports":["deltas"]}]}]}` +
+			`</Warning></Warnings><EchoData>{}</EchoData>`),
+			VersionCapabilities{"2024-10": {"action_A": {"deltas"}}}, ""},
+		{"nothing negotiated", rs(`<Success/><Warnings><Warning Type="11" Status="ALPINEBITS_HANDSHAKE">{"versions":[]}</Warning></Warnings><EchoData>{}</EchoData>`),
+			VersionCapabilities{}, ""},
+		{"rejected", rs(`<Errors><Error Type="13">version not supported</Error></Errors>`),
+			nil, "alpinebits: request rejected: version not supported"},
+		{"no handshake warning", rs(`<Success/><EchoData>{}</EchoData>`),
+			nil, "alpinebits: handshake answer without ALPINEBITS_HANDSHAKE warning"},
+		{"other warning", rs(`<Success/><Warnings><Warning Type="11">hello</Warning></Warnings><EchoData>{}</EchoData>`),
+			nil, "alpinebits: handshake answer without ALPINEBITS_HANDSHAKE warning"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				io.WriteString(w, tt.body)
+			}))
+			defer srv.Close()
+			got, err := NewClient(srv.URL, "user", "secret", v).Handshake(context.Background(), VersionCapabilities{})
+			if tt.wantErr != "" {
+				if err == nil || err.Error() != tt.wantErr {
+					t.Fatalf("got %v, %v; want error %q", got, err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("got %v, want %v", got, tt.want)
+			}
+		})
 	}
 }

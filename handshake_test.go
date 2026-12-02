@@ -149,6 +149,10 @@ func (failingStore) Load(context.Context, string) (VersionCapabilities, bool, er
 	return nil, false, errors.New("database down")
 }
 
+func (failingStore) Limit(context.Context, string) (VersionCapabilities, bool, error) {
+	return nil, false, errors.New("database down")
+}
+
 func (failingStore) Save(context.Context, string, VersionCapabilities) error {
 	return errors.New("database down")
 }
@@ -236,5 +240,55 @@ func TestWithPing(t *testing.T) {
 	}
 	if _, ok := caps["2018-10"]["action_OTA_Ping"]; ok {
 		t.Error("withPing changed its argument")
+	}
+}
+
+// limitedStore limits every client to limit, as an override set by the
+// server's operator would.
+type limitedStore struct {
+	*InMemoryClientStore
+	limit VersionCapabilities
+}
+
+func (s limitedStore) Limit(context.Context, string) (VersionCapabilities, bool, error) {
+	return s.limit, true, nil
+}
+
+func TestHandshakeWithinLimit(t *testing.T) {
+	v18 := NewVersion("2018-10", nopValidator{})
+	v20 := NewVersion("2020-10", nopValidator{})
+	v24 := NewVersion("2024-10", nopValidator{})
+	store := limitedStore{NewInMemoryClientStore(), VersionCapabilities{
+		"2024-10": {"action_A": {"rooms"}},
+		"2018-10": {"action_A": nil}, // no action_OTA_Ping: the handshake keeps it
+	}}
+	r := NewRouter(WithClientStore(store)).
+		Handle(NewAction[testRQ, testRS](v18, "OTA_A:A", "action_A", nil), testHandler, WithCapabilities("rooms", "deltas")).
+		Handle(NewAction[testRQ, testRS](v20, "OTA_A:A", "action_A", nil), testHandler, WithCapabilities("rooms", "deltas")).
+		Handle(NewAction[testRQ, testRS](v24, "OTA_A:A", "action_A", nil), testHandler, WithCapabilities("rooms", "deltas")).
+		Handle(NewAction[testRQ, testRS](v24, "OTA_B:B", "action_B", nil), testHandler)
+	client := `{"versions":[
+		{"version":"2024-10","actions":[{"action":"action_A","supports":["rooms","deltas"]},{"action":"action_B"}]},
+		{"version":"2020-10","actions":[{"action":"action_OTA_Ping"},{"action":"action_A"}]},
+		{"version":"2018-10","actions":[{"action":"action_OTA_Ping"},{"action":"action_A","supports":["rooms","deltas"]}]}]}`
+	code, body := post(t, r, "2024-10", "c1", "OTA_Ping:Handshaking", ping(client))
+	if code != http.StatusOK {
+		t.Fatalf("status %d: %s", code, body)
+	}
+
+	// 2024-10 without action_B and deltas, 2020-10 not at all, 2018-10
+	// without capabilities.
+	want := `{"versions":[` +
+		`{"version":"2024-10","actions":[{"action":"action_A","supports":["rooms"]}]},` +
+		`{"version":"2018-10","actions":[{"action":"action_A"},{"action":"action_OTA_Ping"}]}]}`
+	if got := negotiatedJSON(t, body); got != want {
+		t.Errorf("negotiated\n got %s\nwant %s", got, want)
+	}
+	saved, _, err := store.Load(context.Background(), "c1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := json.Marshal(saved); string(b) != want {
+		t.Errorf("saved\n got %s\nwant %s", b, want)
 	}
 }
