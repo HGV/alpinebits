@@ -45,6 +45,7 @@ type (
 	Discount              = rateplans202210.Discount
 	DescriptionName       = rateplans202210.DescriptionName
 	Description           = rateplans202210.Description
+	Image                 = rateplans202210.Image
 )
 
 const (

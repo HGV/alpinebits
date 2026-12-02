@@ -359,14 +359,6 @@ const (
 	DescriptionNameCodelist    DescriptionName = "codelist"
 )
 
-type Description struct {
-	Name      DescriptionName   `xml:"Name,attr"`
-	ListItems []string          `xml:"ListItem,omitempty"`
-	Images    []string          `xml:"Image,omitempty"`
-	Texts     []alpinebits.Text `xml:"Text,omitempty"`
-	URLs      []string          `xml:"URL,omitempty"`
-}
-
 type HotelRatePlanNotifRS struct {
 	XMLName xml.Name `xml:"http://www.opentravel.org/OTA/2003/05 OTA_HotelRatePlanNotifRS"`
 	alpinebits.Response
