@@ -87,6 +87,10 @@ func TestValidateMessage(t *testing.T) {
 		want     []string
 	}{
 		{"reset", completeSet, []RatePlan{{}}, nil, nil},
+		{"no reset with attributes", completeSet, []RatePlan{{RatePlanNotifType: RatePlanNotifTypeRemove, CurrencyCode: "EUR"}}, nil, []string{
+			"RatePlan[0]: RatePlanCode required",
+			"RatePlan[0]: RatePlan of a CompleteSet must have no RatePlanNotifType and no content",
+		}},
 		{"CompleteSet lists codes only", completeSet, []RatePlan{{RatePlanCode: "A"}, plan(RatePlanNotifTypeNew, " ")}, nil, []string{
 			"RatePlan[1]: RatePlanCode required",
 			"RatePlan[1]: RatePlan of a CompleteSet must have no RatePlanNotifType and no content",
@@ -159,6 +163,26 @@ func TestValidateRatePlan(t *testing.T) {
 			"RatePlan[0].BookingRule[2]: CodeContext required with Code",
 			"RatePlan[0].BookingRule[2]: End before Start",
 			"RatePlan[0].BookingRule[1]: overlaps BookingRule[0]",
+		}},
+		{"minimum above maximum stay", func(p *RatePlan) {
+			*p.BookingRules = append(*p.BookingRules, BookingRule{Start: date("2030-01-01"), End: date("2030-01-31"),
+				LengthsOfStay: &[]LengthOfStay{
+					{Time: 5, TimeUnit: TimeUnitDay, MinMaxMessageType: MinMaxMessageTypeSetMinLOS},
+					{Time: 3, TimeUnit: TimeUnitDay, MinMaxMessageType: MinMaxMessageTypeSetMaxLOS},
+					{Time: 2, TimeUnit: TimeUnitDay, MinMaxMessageType: MinMaxMessageTypeSetForwardMinStay},
+					{Time: 2, TimeUnit: TimeUnitDay, MinMaxMessageType: MinMaxMessageTypeSetForwardMaxStay},
+				}})
+		}, []string{
+			"RatePlan[0].BookingRule[1]: SetMinLOS exceeds SetMaxLOS",
+		}},
+		{"overlapping child ages", func(p *RatePlan) {
+			rate(p).AdditionalGuestAmounts = &[]AdditionalGuestAmount{
+				{AgeQualifyingCode: AgeQualifyingCodeChild, MaxAge: 6, Amount: new(alpinebits.Decimal(10))},
+				{AgeQualifyingCode: AgeQualifyingCodeChild, MinAge: 6, MaxAge: 12, Amount: new(alpinebits.Decimal(10))},
+				{AgeQualifyingCode: AgeQualifyingCodeChild, MinAge: 10, Amount: new(alpinebits.Decimal(10))},
+			}
+		}, []string{
+			"RatePlan[0].Rate[1].AdditionalGuestAmount[2]: ages overlap AdditionalGuestAmount[1]",
 		}},
 		{"no static Rate", func(p *RatePlan) { *p.Rates = (*p.Rates)[1:] }, []string{
 			"RatePlan[0]: static Rate required",

@@ -4,6 +4,7 @@ package rateplans
 
 import (
 	"encoding/xml"
+	"reflect"
 
 	"github.com/HGV/alpinebits"
 	"github.com/HGV/x/timex"
@@ -23,10 +24,10 @@ func (r HotelRatePlanNotifRQ) IsCompleteSet() bool {
 }
 
 // IsReset reports whether r deletes all rate plans of the hotel: a CompleteSet
-// with a single empty RatePlan.
+// with a single empty RatePlan, without attributes or content.
 func (r HotelRatePlanNotifRQ) IsReset() bool {
 	plans := r.RatePlans.RatePlans
-	return r.IsCompleteSet() && len(plans) == 1 && plans[0].RatePlanCode == "" && plans[0].isEmpty()
+	return r.IsCompleteSet() && len(plans) == 1 && reflect.ValueOf(plans[0]).IsZero()
 }
 
 type UniqueIDType string

@@ -75,6 +75,20 @@ func TestRulesMatch202410(t *testing.T) {
 					RestrictionStatus: &RestrictionStatus{Status: StatusClose}},
 				BookingRule{Code: "double", Start: date("2014-03-02"), End: date("2014-03-01")})
 		}},
+		{"minimum above maximum stay", func(rq *HotelRatePlanNotifRQ) {
+			p := plan(rq)
+			*p.BookingRules = append(*p.BookingRules, BookingRule{Start: date("2030-01-01"), End: date("2030-01-31"),
+				LengthsOfStay: &[]LengthOfStay{
+					{Time: 5, TimeUnit: TimeUnitDay, MinMaxMessageType: MinMaxMessageTypeSetMinLOS},
+					{Time: 3, TimeUnit: TimeUnitDay, MinMaxMessageType: MinMaxMessageTypeSetMaxLOS},
+				}})
+		}},
+		{"overlapping child ages", func(rq *HotelRatePlanNotifRQ) {
+			(*plan(rq).Rates)[1].AdditionalGuestAmounts = &[]AdditionalGuestAmount{
+				{AgeQualifyingCode: AgeQualifyingCodeChild, MaxAge: 6, Amount: new(alpinebits.Decimal(10))},
+				{AgeQualifyingCode: AgeQualifyingCodeChild, MinAge: 3, Amount: new(alpinebits.Decimal(10))},
+			}
+		}},
 		{"no static Rate", func(rq *HotelRatePlanNotifRQ) { p := plan(rq); *p.Rates = (*p.Rates)[1:] }},
 		{"static Rate", func(rq *HotelRatePlanNotifRQ) {
 			p := plan(rq)

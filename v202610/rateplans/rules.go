@@ -201,16 +201,28 @@ func (c *checker) petsRule(at alpinebits.Path, r BookingRule) bool {
 }
 
 func (c *checker) lengthsOfStay(at alpinebits.Path, los *[]LengthOfStay) {
-	seen := make(map[MinMaxMessageType]bool)
+	times := make(map[MinMaxMessageType]int)
 	for k, l := range alpinebits.Items(los) {
 		lat := at.At("LengthOfStay", k)
 		if l.Time == 0 {
 			c.Invalid(lat, "Time must be > 0")
 		}
-		if seen[l.MinMaxMessageType] {
+		if _, dup := times[l.MinMaxMessageType]; dup {
 			c.Invalid(lat, "duplicate MinMaxMessageType %s", l.MinMaxMessageType)
+			continue
 		}
-		seen[l.MinMaxMessageType] = true
+		times[l.MinMaxMessageType] = l.Time
+	}
+	// A minimum must not exceed its maximum (§4.4, booking rules).
+	for _, mm := range [][2]MinMaxMessageType{
+		{MinMaxMessageTypeSetMinLOS, MinMaxMessageTypeSetMaxLOS},
+		{MinMaxMessageTypeSetForwardMinStay, MinMaxMessageTypeSetForwardMaxStay},
+	} {
+		minTime, hasMin := times[mm[0]]
+		maxTime, hasMax := times[mm[1]]
+		if hasMin && hasMax && minTime > maxTime {
+			c.Invalid(at, "%s exceeds %s", mm[0], mm[1])
+		}
 	}
 }
 
@@ -300,6 +312,7 @@ func (c *checker) baseByGuestAmts(at alpinebits.Path, amts *[]BaseByGuestAmt) {
 
 func (c *checker) additionalGuestAmounts(at alpinebits.Path, amts *[]AdditionalGuestAmount) {
 	adults := 0
+	var children []int // valid child brackets
 	for k, a := range alpinebits.Items(amts) {
 		aat := at.At("AdditionalGuestAmount", k)
 		if a.Amount == nil {
@@ -319,11 +332,29 @@ func (c *checker) additionalGuestAmounts(at alpinebits.Path, amts *[]AdditionalG
 		case AgeQualifyingCodeChild:
 			if a.MinAge == 0 && a.MaxAge == 0 {
 				c.Required(aat, "child AdditionalGuestAmount requires MinAge or MaxAge")
+			} else if a.MaxAge == 0 || a.MaxAge > a.MinAge {
+				children = append(children, k)
 			}
 		default:
 			c.Invalid(aat, "AgeQualifyingCode must be 8 or 10")
 		}
 	}
+	// The age brackets of the children must not overlap (§4.4, rates).
+	items := alpinebits.Items(amts)
+	for x, i := range children {
+		for _, j := range children[x+1:] {
+			if agesOverlap(items[i], items[j]) {
+				c.Invalid(at.At("AdditionalGuestAmount", j), "ages overlap AdditionalGuestAmount[%d]", i)
+			}
+		}
+	}
+}
+
+// agesOverlap reports whether the age brackets of a and b, MinAge inclusive
+// and MaxAge exclusive, share an age; a zero age is unbounded.
+func agesOverlap(a, b AdditionalGuestAmount) bool {
+	below := func(minAge, maxAge int) bool { return maxAge == 0 || minAge < maxAge }
+	return below(a.MinAge, b.MaxAge) && below(b.MinAge, a.MaxAge)
 }
 
 // A static Supplement describes the supplement; date depending ones give its
