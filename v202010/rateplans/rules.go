@@ -59,8 +59,7 @@ func (c *checker) amounts(at alpinebits.Path, plan RatePlan) {
 	}
 }
 
-// CheckInventory reports references to room categories (InvTypeCode) not in
-// categories.
-func CheckInventory(rq HotelRatePlanNotifRQ, categories map[string]struct{}) alpinebits.Errors {
-	return rateplans201810.CheckInventory(rq, categories)
+// CheckInventory checks rq against what hotel has on record, as in 2018-10.
+func CheckInventory(rq HotelRatePlanNotifRQ, hotel HotelInventory) alpinebits.Errors {
+	return rateplans201810.CheckInventory(rq, hotel)
 }

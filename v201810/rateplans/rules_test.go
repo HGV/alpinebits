@@ -192,6 +192,27 @@ func TestValidateRatePlan(t *testing.T) {
 		}, []string{
 			"RatePlan[0].Rate[1].AdditionalGuestAmount[2]: ages overlap AdditionalGuestAmount[1]",
 		}},
+		{"child ages outside the brackets", func(p *RatePlan) {
+			occ := (*p.Offers)[0].OfferRules.OfferRule.Occupancies
+			occ[0].MinAge, occ[1].MinAge = 12, 4
+		}, []string{
+			"RatePlan[0].Rate[1].AdditionalGuestAmount[2]: MinAge 3 below the child MinAge 4 of the first OfferRule",
+			"RatePlan[0].Rate[1].AdditionalGuestAmount[4]: MaxAge 16 above 12, where the children of the first OfferRule end",
+		}},
+		{"child ages above the child MaxAge", func(p *RatePlan) {
+			(*p.Offers)[0].OfferRules.OfferRule.Occupancies[1].MaxAge = 10
+		}, []string{
+			"RatePlan[0].Rate[1].AdditionalGuestAmount[4]: MaxAge 16 above 10, where the children of the first OfferRule end",
+		}},
+		{"children not allowed", func(p *RatePlan) {
+			r := (*p.Offers)[0].OfferRules.OfferRule
+			r.Occupancies = r.Occupancies[:1]
+		}, []string{
+			"RatePlan[0].Rate[1].AdditionalGuestAmount[1]: the first OfferRule allows no children",
+			"RatePlan[0].Rate[1].AdditionalGuestAmount[2]: the first OfferRule allows no children",
+			"RatePlan[0].Rate[1].AdditionalGuestAmount[3]: the first OfferRule allows no children",
+			"RatePlan[0].Rate[1].AdditionalGuestAmount[4]: the first OfferRule allows no children",
+		}},
 		{"no static Rate", func(p *RatePlan) { *p.Rates = (*p.Rates)[1:] }, []string{
 			"RatePlan[0]: static Rate required",
 		}},
@@ -380,10 +401,51 @@ func TestCheckInventory(t *testing.T) {
 	*p.BookingRules = append(*p.BookingRules, BookingRule{Code: "suite", CodeContext: CodeContextRoomType})
 	*p.Supplements = append(*p.Supplements, Supplement{InvCode: "0x539", PrerequisiteInventory: &PrerequisiteInventory{InvType: PrerequisiteInvTypeRoomType, InvCode: "single"}})
 
-	rulestest.Expect(t, CheckInventory(rq, map[string]struct{}{"double": {}}), []string{
+	hotel := HotelInventory{Categories: map[string]Category{"double": {StandardOccupancy: 2}}}
+	rulestest.Expect(t, CheckInventory(rq, hotel), []string{
 		"RatePlan[0].BookingRule[1]: unknown category suite",
 		"RatePlan[0].Supplement[2].PrerequisiteInventory: unknown category single",
 	})
+
+	hotel.Categories["double"] = Category{StandardOccupancy: 3}
+	rulestest.Expect(t, CheckInventory(rq, hotel), []string{
+		"RatePlan[0].BookingRule[1]: unknown category suite",
+		"RatePlan[0].Rate[1]: BaseByGuestAmt for the standard occupancy 3 of category double required",
+		"RatePlan[0].Supplement[2].PrerequisiteInventory: unknown category single",
+	})
+}
+
+// A rate plan without an OfferRule of its own takes the brackets on record;
+// one with its own is checked by Validate.
+func TestCheckInventoryBrackets(t *testing.T) {
+	onRecord := Brackets{AdultMinAge: 12, ChildrenAllowed: true, ChildMinAge: 4}
+	hotel := HotelInventory{
+		Categories: map[string]Category{"double": {StandardOccupancy: 2}},
+		Brackets: func(plan RatePlan) (Brackets, bool) {
+			return onRecord, plan.RatePlanID == "M"
+		},
+	}
+
+	rq := sample(t)
+	rulestest.Expect(t, CheckInventory(rq, hotel), nil)
+
+	p := &rq.RatePlans.RatePlans[0]
+	p.RatePlanID, p.RatePlanQualifier, p.Offers = "M", new(false), nil
+	rulestest.Expect(t, CheckInventory(rq, hotel), []string{
+		"RatePlan[0].Rate[1].AdditionalGuestAmount[2]: MinAge 3 below the child MinAge 4 of the first OfferRule",
+		"RatePlan[0].Rate[1].AdditionalGuestAmount[4]: MaxAge 16 above 12, where the children of the first OfferRule end",
+	})
+
+	onRecord = Brackets{AdultMinAge: 16}
+	rulestest.Expect(t, CheckInventory(rq, hotel), []string{
+		"RatePlan[0].Rate[1].AdditionalGuestAmount[1]: the first OfferRule allows no children",
+		"RatePlan[0].Rate[1].AdditionalGuestAmount[2]: the first OfferRule allows no children",
+		"RatePlan[0].Rate[1].AdditionalGuestAmount[3]: the first OfferRule allows no children",
+		"RatePlan[0].Rate[1].AdditionalGuestAmount[4]: the first OfferRule allows no children",
+	})
+
+	p.RatePlanID = "other"
+	rulestest.Expect(t, CheckInventory(rq, hotel), nil)
 }
 
 func TestValidateHotel(t *testing.T) {

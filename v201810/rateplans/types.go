@@ -94,6 +94,40 @@ func (p RatePlan) isEmpty() bool {
 	return p.BookingRules == nil && p.Rates == nil && p.Supplements == nil && p.Offers == nil && len(p.Descriptions) == 0
 }
 
+// Brackets are the guest ages of a rate plan, set by the Occupancy elements of
+// its first OfferRule (§4.5.1o). A zero age is not given.
+type Brackets struct {
+	// AdultMinAge is the age from which guests are adults. Without it, all
+	// guests are adults.
+	AdultMinAge int
+	// ChildrenAllowed reports whether there is a child Occupancy.
+	ChildrenAllowed bool
+	// ChildMinAge and ChildMaxAge limit the ages of children:
+	// ChildMinAge ≤ age < ChildMaxAge.
+	ChildMinAge int
+	ChildMaxAge int
+}
+
+// Brackets returns the guest ages of the first OfferRule of p, false if p has
+// no OfferRule.
+func (p RatePlan) Brackets() (Brackets, bool) {
+	offers := alpinebits.Items(p.Offers)
+	if len(offers) == 0 || offers[0].OfferRules == nil || offers[0].OfferRules.OfferRule == nil {
+		return Brackets{}, false
+	}
+	var b Brackets
+	for _, o := range offers[0].OfferRules.OfferRule.Occupancies {
+		switch o.AgeQualifyingCode {
+		case AgeQualifyingCodeAdult:
+			b.AdultMinAge = o.MinAge
+		case AgeQualifyingCodeChild:
+			b.ChildrenAllowed = true
+			b.ChildMinAge, b.ChildMaxAge = o.MinAge, o.MaxAge
+		}
+	}
+	return b, true
+}
+
 // CodeContext represents the context for booking rule codes.
 type CodeContext string
 

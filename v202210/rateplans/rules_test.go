@@ -94,6 +94,14 @@ func TestRulesMatch202010(t *testing.T) {
 			p.Rates, p.Supplements, p.Offers, p.Descriptions = nil, nil, nil, nil
 			*p.BookingRules = append(*p.BookingRules, BookingRule{})
 		}},
+		{"child ages outside the brackets", func(rq *HotelRatePlanNotifRQ) {
+			occ := (*plan(rq).Offers)[0].OfferRules.OfferRule.Occupancies
+			occ[0].MinAge, occ[1].MinAge, occ[1].MaxAge = 12, 4, 10
+		}},
+		{"children not allowed", func(rq *HotelRatePlanNotifRQ) {
+			r := (*plan(rq).Offers)[0].OfferRules.OfferRule
+			r.Occupancies = r.Occupancies[:1]
+		}},
 		{"no static Rate", func(rq *HotelRatePlanNotifRQ) { p := plan(rq); *p.Rates = (*p.Rates)[1:] }},
 		{"static Rate", func(rq *HotelRatePlanNotifRQ) {
 			p := plan(rq)

@@ -107,6 +107,9 @@ func (c *checker) ratePlan(at alpinebits.Path, plan RatePlan) {
 	c.bookingRules(at, plan)
 	c.rates(at, plan)
 	c.supplements(at, plan)
+	if b, ok := plan.Brackets(); ok {
+		c.childAmounts(at, plan, b)
+	}
 	if complete(notif) {
 		// An alternative version of a master rate plan (RatePlanQualifier
 		// false) is joined with the offers and descriptions of its master
@@ -528,6 +531,35 @@ func (c *checker) firstOffer(at alpinebits.Path, o Offer) {
 	}
 }
 
+// childAmounts checks the child AdditionalGuestAmounts of plan against the
+// brackets b of its first OfferRule, with which all Rates must be consistent
+// (§4.5.1, rates).
+func (c *checker) childAmounts(at alpinebits.Path, plan RatePlan, b Brackets) {
+	// Children are younger than adults, and than the child MaxAge if given.
+	end := b.AdultMinAge
+	if b.ChildMaxAge != 0 && (end == 0 || b.ChildMaxAge < end) {
+		end = b.ChildMaxAge
+	}
+	for j, r := range alpinebits.Items(plan.Rates) {
+		for k, a := range alpinebits.Items(r.AdditionalGuestAmounts) {
+			if a.AgeQualifyingCode != AgeQualifyingCodeChild {
+				continue
+			}
+			aat := at.At("Rate", j).At("AdditionalGuestAmount", k)
+			if !b.ChildrenAllowed {
+				c.Invalid(aat, "the first OfferRule allows no children")
+				continue
+			}
+			if a.MinAge != 0 && a.MinAge < b.ChildMinAge {
+				c.Invalid(aat, "MinAge %d below the child MinAge %d of the first OfferRule", a.MinAge, b.ChildMinAge)
+			}
+			if a.MaxAge != 0 && end != 0 && a.MaxAge > end {
+				c.Invalid(aat, "MaxAge %d above %d, where the children of the first OfferRule end", a.MaxAge, end)
+			}
+		}
+	}
+}
+
 func (c *checker) descriptions(at alpinebits.Path, ds []Description) {
 	seen := make(map[DescriptionName]bool)
 	for k, d := range ds {
@@ -592,8 +624,7 @@ func (c *checker) amounts(at alpinebits.Path, plan RatePlan) {
 	}
 }
 
-// CheckInventory reports references to room categories (InvTypeCode) not in
-// categories.
-func CheckInventory(rq HotelRatePlanNotifRQ, categories map[string]struct{}) alpinebits.Errors {
-	return rateplans202010.CheckInventory(rq, categories)
+// CheckInventory checks rq against what hotel has on record, as in 2020-10.
+func CheckInventory(rq HotelRatePlanNotifRQ, hotel HotelInventory) alpinebits.Errors {
+	return rateplans202010.CheckInventory(rq, hotel)
 }

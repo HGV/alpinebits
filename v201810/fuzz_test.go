@@ -81,7 +81,7 @@ func FuzzMessages(f *testing.F) {
 			roundTrip(t, doc, func(rq rateplans.HotelRatePlanNotifRQ) {
 				rateplans.Validate(rq, nil)
 				rateplans.Validate(rq, ratePlansCaps)
-				rateplans.CheckInventory(rq, nil)
+				rateplans.CheckInventory(rq, rateplans.HotelInventory{})
 			})
 		case "OTA_HotelRatePlanNotifRS":
 			roundTrip(t, doc, func(rateplans.HotelRatePlanNotifRS) {})

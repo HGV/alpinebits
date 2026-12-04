@@ -16,6 +16,7 @@ type (
 	RatePlanNotifType     = rateplans202410.RatePlanNotifType
 	RatePlanType          = rateplans202410.RatePlanType
 	RatePlan              = rateplans202410.RatePlan
+	Brackets              = rateplans202410.Brackets
 	CodeContext           = rateplans202410.CodeContext
 	BookingRule           = rateplans202410.BookingRule
 	TimeUnit              = rateplans202410.TimeUnit
@@ -47,6 +48,8 @@ type (
 	DescriptionName       = rateplans202410.DescriptionName
 	Description           = rateplans202410.Description
 	Image                 = rateplans202410.Image
+	Category              = rateplans202410.Category
+	HotelInventory        = rateplans202410.HotelInventory
 )
 
 const (

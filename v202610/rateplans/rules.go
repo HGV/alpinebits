@@ -109,6 +109,9 @@ func (c *checker) ratePlan(at alpinebits.Path, plan RatePlan) {
 	c.bookingRules(at, plan)
 	c.rates(at, plan)
 	c.supplements(at, plan)
+	if b, ok := plan.Brackets(); ok {
+		c.childAmounts(at, plan, b)
+	}
 	if complete(notif) {
 		// An alternative version of a master rate plan (RatePlanQualifier
 		// false) is joined with the offers and descriptions of its master
@@ -555,6 +558,35 @@ func (c *checker) firstOffer(at alpinebits.Path, o Offer) {
 	}
 }
 
+// childAmounts checks the child AdditionalGuestAmounts of plan against the
+// brackets b of its first OfferRule, with which all Rates must be consistent
+// (§4.4.1, rates).
+func (c *checker) childAmounts(at alpinebits.Path, plan RatePlan, b Brackets) {
+	// Children are younger than adults, and than the child MaxAge if given.
+	end := b.AdultMinAge
+	if b.ChildMaxAge != 0 && (end == 0 || b.ChildMaxAge < end) {
+		end = b.ChildMaxAge
+	}
+	for j, r := range alpinebits.Items(plan.Rates) {
+		for k, a := range alpinebits.Items(r.AdditionalGuestAmounts) {
+			if a.AgeQualifyingCode != AgeQualifyingCodeChild {
+				continue
+			}
+			aat := at.At("Rate", j).At("AdditionalGuestAmount", k)
+			if !b.ChildrenAllowed {
+				c.Invalid(aat, "the first OfferRule allows no children")
+				continue
+			}
+			if a.MinAge != 0 && a.MinAge < b.ChildMinAge {
+				c.Invalid(aat, "MinAge %d below the child MinAge %d of the first OfferRule", a.MinAge, b.ChildMinAge)
+			}
+			if a.MaxAge != 0 && end != 0 && a.MaxAge > end {
+				c.Invalid(aat, "MaxAge %d above %d, where the children of the first OfferRule end", a.MaxAge, end)
+			}
+		}
+	}
+}
+
 func (c *checker) descriptions(at alpinebits.Path, ds []Description) {
 	seen := make(map[DescriptionName]bool)
 	for k, d := range ds {
@@ -620,13 +652,18 @@ func (c *checker) amounts(at alpinebits.Path, plan RatePlan) {
 }
 
 // CheckInventory reports references to room categories (InvTypeCode) not in
-// categories.
-func CheckInventory(rq HotelRatePlanNotifRQ, categories map[string]struct{}) alpinebits.Errors {
-	var errs alpinebits.Errors
-	known := func(at alpinebits.Path, code string) {
-		if _, ok := categories[code]; !ok {
-			errs.Addf(alpinebits.ErrCodeInvalidValue, at, "unknown category %s", code)
+// hotel, Rates without the price for the standard occupancy of their category
+// (§4.4.1, rates) and, for rate plans without an OfferRule of their own, child
+// amounts outside the brackets on record. Handlers call it after Validate has
+// passed.
+func CheckInventory(rq HotelRatePlanNotifRQ, hotel HotelInventory) alpinebits.Errors {
+	c := checker{rules.New(nil)}
+	known := func(at alpinebits.Path, code string) (Category, bool) {
+		category, ok := hotel.Categories[code]
+		if !ok {
+			c.Invalid(at, "unknown category %s", code)
 		}
+		return category, ok
 	}
 	for i, plan := range rq.RatePlans.RatePlans {
 		at := alpinebits.At("RatePlan", i)
@@ -637,8 +674,12 @@ func CheckInventory(rq HotelRatePlanNotifRQ, categories map[string]struct{}) alp
 			}
 		}
 		for j, r := range alpinebits.Items(plan.Rates) {
-			if r.InvTypeCode != "" {
-				known(at.At("Rate", j), r.InvTypeCode)
+			if r.InvTypeCode == "" {
+				continue
+			}
+			rat := at.At("Rate", j)
+			if category, ok := known(rat, r.InvTypeCode); ok {
+				c.standardOccupancy(rat, r, category)
 			}
 		}
 		for j, s := range alpinebits.Items(plan.Supplements) {
@@ -646,6 +687,25 @@ func CheckInventory(rq HotelRatePlanNotifRQ, categories map[string]struct{}) alp
 				known(at.At("Supplement", j).Field("PrerequisiteInventory"), p.InvCode)
 			}
 		}
+		if _, own := plan.Brackets(); !own && hotel.Brackets != nil {
+			if b, ok := hotel.Brackets(plan); ok {
+				c.childAmounts(at, plan, b)
+			}
+		}
 	}
-	return errs
+	return c.Errors()
+}
+
+// standardOccupancy checks that r has a price for the standard occupancy of
+// its category (§4.4.1, rates). A Rate without BaseByGuestAmt is reported by
+// Validate or, in an Overlay, deletes.
+func (c *checker) standardOccupancy(at alpinebits.Path, r Rate, category Category) {
+	amts := alpinebits.Items(r.BaseByGuestAmts)
+	std := category.StandardOccupancy
+	if len(amts) == 0 || std == 0 {
+		return
+	}
+	if !slices.ContainsFunc(amts, func(b BaseByGuestAmt) bool { return b.NumberOfGuests == std }) {
+		c.Required(at, "BaseByGuestAmt for the standard occupancy %d of category %s required", std, r.InvTypeCode)
+	}
 }

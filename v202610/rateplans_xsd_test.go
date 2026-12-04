@@ -89,7 +89,7 @@ func FuzzRatePlans(f *testing.F) {
 		}
 		rateplans.Validate(rq, nil)
 		rateplans.Validate(rq, ratePlansCaps)
-		rateplans.CheckInventory(rq, nil)
+		rateplans.CheckInventory(rq, rateplans.HotelInventory{})
 		roundTrip[rateplans.HotelRatePlanNotifRQ](t, doc)
 	})
 }

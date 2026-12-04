@@ -89,6 +89,14 @@ func TestRulesMatch202410(t *testing.T) {
 				{AgeQualifyingCode: AgeQualifyingCodeChild, MinAge: 3, Amount: new(alpinebits.Decimal(10))},
 			}
 		}},
+		{"child ages outside the brackets", func(rq *HotelRatePlanNotifRQ) {
+			occ := (*plan(rq).Offers)[0].OfferRules.OfferRule.Occupancies
+			occ[0].MinAge, occ[1].MinAge, occ[1].MaxAge = 12, 4, 10
+		}},
+		{"children not allowed", func(rq *HotelRatePlanNotifRQ) {
+			r := (*plan(rq).Offers)[0].OfferRules.OfferRule
+			r.Occupancies = r.Occupancies[:1]
+		}},
 		{"no static Rate", func(rq *HotelRatePlanNotifRQ) { p := plan(rq); *p.Rates = (*p.Rates)[1:] }},
 		{"static Rate", func(rq *HotelRatePlanNotifRQ) {
 			p := plan(rq)
@@ -220,7 +228,7 @@ func TestValidate2026Changes(t *testing.T) {
 		petsRule("2014-03-01", "2014-03-31", StatusClose),
 		petsRule("2014-04-01", "2014-04-30", StatusOpen))
 	rulestest.Expect(t, Validate(pets, allCaps), nil)
-	rulestest.Expect(t, CheckInventory(pets, map[string]struct{}{"double": {}}), nil)
+	rulestest.Expect(t, CheckInventory(pets, HotelInventory{Categories: map[string]Category{"double": {StandardOccupancy: 2}}}), nil)
 
 	dog := BookingRule{CodeContext: CodeContextAlpineBitsPets, Code: "DOG", Start: date("2014-01-01"), End: date("2014-01-31"),
 		LengthsOfStay: &[]LengthOfStay{{Time: 7, TimeUnit: TimeUnitDay, MinMaxMessageType: MinMaxMessageTypeSetMinLOS}}}
