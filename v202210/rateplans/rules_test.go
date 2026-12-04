@@ -88,6 +88,12 @@ func TestRulesMatch202010(t *testing.T) {
 				{AgeQualifyingCode: AgeQualifyingCodeChild, MinAge: 3, Amount: new(alpinebits.Decimal(10))},
 			}
 		}},
+		{"empty BookingRule without dates", func(rq *HotelRatePlanNotifRQ) {
+			p := plan(rq)
+			p.RatePlanNotifType = RatePlanNotifTypeOverlay
+			p.Rates, p.Supplements, p.Offers, p.Descriptions = nil, nil, nil, nil
+			*p.BookingRules = append(*p.BookingRules, BookingRule{})
+		}},
 		{"no static Rate", func(rq *HotelRatePlanNotifRQ) { p := plan(rq); *p.Rates = (*p.Rates)[1:] }},
 		{"static Rate", func(rq *HotelRatePlanNotifRQ) {
 			p := plan(rq)

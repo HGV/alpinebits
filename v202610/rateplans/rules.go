@@ -132,10 +132,6 @@ func (c *checker) bookingRules(at alpinebits.Path, plan RatePlan) {
 	bookingRules := alpinebits.Items(plan.BookingRules)
 	for j, r := range bookingRules {
 		rat := at.At("BookingRule", j)
-		// Empty BookingRule elements delete the booking rules (§4.4.3).
-		if plan.RatePlanNotifType == RatePlanNotifTypeOverlay && r == (BookingRule{}) {
-			continue
-		}
 		// 2026-10: pets' BookingRules.
 		if r.CodeContext == CodeContextAlpineBitsPets {
 			if c.petsRule(rat, r) {

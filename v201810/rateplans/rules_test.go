@@ -96,10 +96,18 @@ func TestValidateMessage(t *testing.T) {
 			"RatePlan[1]: RatePlan of a CompleteSet must have no RatePlanNotifType and no content",
 		}},
 		{"Remove", nil, []RatePlan{plan(RatePlanNotifTypeRemove, "A"), plan(RatePlanNotifTypeRemove, "B")}, nil, nil},
+		// An empty BookingRule deletes the booking rules of its period
+		// (§4.5.3), but must have Start and End like any other (§4.5.1).
 		{"Overlay deletes booking rules", nil, []RatePlan{{
 			RatePlanNotifType: RatePlanNotifTypeOverlay, CurrencyCode: "EUR", RatePlanCode: "A",
-			BookingRules: &[]BookingRule{{}},
+			BookingRules: &[]BookingRule{{Start: date("2030-01-01"), End: date("2030-01-31")}},
 		}}, allCaps, nil},
+		{"empty BookingRule without dates", nil, []RatePlan{{
+			RatePlanNotifType: RatePlanNotifTypeOverlay, CurrencyCode: "EUR", RatePlanCode: "A",
+			BookingRules: &[]BookingRule{{}},
+		}}, allCaps, []string{
+			"RatePlan[0].BookingRule[0]: Start and End required",
+		}},
 		{"Overlay not negotiated", nil, []RatePlan{plan(RatePlanNotifTypeOverlay, "A")}, nil, []string{
 			"RatePlan[0]: RatePlanNotifType Overlay not supported",
 		}},

@@ -248,3 +248,18 @@ func TestValidateAlternativeRatePlan(t *testing.T) {
 		"RatePlan[0]: Description required",
 	})
 }
+
+// An empty BookingRule deletes the booking rules of its period (§4.4.3), but
+// must have Start and End like any other (§4.4.1). 2026-10 keeps the static
+// Rate in an Overlay, so the case is not in TestRulesMatch.
+func TestValidateEmptyBookingRule(t *testing.T) {
+	rq := sample(t)
+	p := &rq.RatePlans.RatePlans[0]
+	p.RatePlanNotifType = RatePlanNotifTypeOverlay
+	*p.Rates, p.Supplements, p.Offers, p.Descriptions = (*p.Rates)[:1], nil, nil, nil
+	*p.BookingRules = []BookingRule{{Start: date("2030-01-01"), End: date("2030-01-31")}}
+	rulestest.Expect(t, Validate(rq, allCaps), nil)
+
+	*p.BookingRules = []BookingRule{{}}
+	rulestest.Expect(t, Validate(rq, allCaps), []string{"RatePlan[0].BookingRule[0]: Start and End required"})
+}

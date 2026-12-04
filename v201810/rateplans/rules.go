@@ -117,10 +117,6 @@ func (c *checker) bookingRules(at alpinebits.Path, plan RatePlan) {
 	bookingRules := alpinebits.Items(plan.BookingRules)
 	for j, r := range bookingRules {
 		rat := at.At("BookingRule", j)
-		// Empty BookingRule elements delete the booking rules (§4.5.3).
-		if plan.RatePlanNotifType == RatePlanNotifTypeOverlay && r.isEmpty() {
-			continue
-		}
 		if r.Code == "" {
 			generic = true
 		} else {
@@ -155,10 +151,6 @@ func (c *checker) bookingRules(at alpinebits.Path, plan RatePlan) {
 		c.Need(at, CapabilityAcceptRatePlanMixedBookingRule, "BookingRules with and without Code in one RatePlan")
 	}
 	rules.Overlaps(c.Checker, at, "BookingRule", bookingRules, ranged, func(r BookingRule) string { return r.Code })
-}
-
-func (r BookingRule) isEmpty() bool {
-	return r == BookingRule{}
 }
 
 func (c *checker) lengthsOfStay(at alpinebits.Path, los *[]LengthOfStay) {
