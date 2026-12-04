@@ -68,8 +68,10 @@ func pushFreeRooms(_ context.Context, r alpinebits.Request[freerooms.HotelAvailN
 }
 
 func pushRatePlans(_ context.Context, r alpinebits.Request[rateplans.HotelRatePlanNotifRQ]) (rateplans.HotelRatePlanNotifRS, error) {
-	categories := map[string]struct{}{"DZ": {}}
-	if errs := rateplans.CheckInventory(r.Data, categories); len(errs) > 0 {
+	hotel := rateplans.HotelInventory{
+		Categories: map[string]rateplans.Category{"DZ": {StandardOccupancy: 2}},
+	}
+	if errs := rateplans.CheckInventory(r.Data, hotel); len(errs) > 0 {
 		return rateplans.HotelRatePlanNotifRS{}, alpinebits.Reject(errs...)
 	}
 	// ... store rate plans ...
