@@ -57,6 +57,11 @@ func TestHandshakeIntersectsAllVersions(t *testing.T) {
 	if got := negotiatedJSON(t, body); got != want {
 		t.Errorf("negotiated\n got %s\nwant %s", got, want)
 	}
+	// Like every response, whatever Version the OTA_PingRQ had.
+	var rs PingRS
+	if err := xml.Unmarshal([]byte(body), &rs); err != nil || rs.Version != OTAVersion {
+		t.Errorf("Version %q, %v; want %q", rs.Version, err, OTAVersion)
+	}
 }
 
 func TestHandshakeNegotiationIsEnforced(t *testing.T) {

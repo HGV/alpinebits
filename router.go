@@ -27,9 +27,10 @@ const (
 // action. It does not authenticate: wrap it in a middleware that checks the
 // credentials and answers failures with Unauthorized.
 type Router struct {
-	versions    map[string]*versionRouter
-	maxFormSize int64
-	clientStore ClientStore
+	versions        map[string]*versionRouter
+	maxFormSize     int64
+	clientStore     ClientStore
+	requireClientID bool
 }
 
 // RouterOption configures a Router.
@@ -49,6 +50,15 @@ func WithMaxFormSize(size int64) RouterOption {
 func WithClientStore(store ClientStore) RouterOption {
 	return func(r *Router) {
 		r.clientStore = store
+	}
+}
+
+// WithRequiredClientID answers requests without an X-AlpineBits-ClientID
+// header with 400 "no valid client id provided", the optional check of
+// AlpineBits 2024-10 §2.2.2. Without it the header is optional.
+func WithRequiredClientID() RouterOption {
+	return func(r *Router) {
+		r.requireClientID = true
 	}
 }
 
@@ -100,7 +110,8 @@ type Request[RQ any] struct {
 	// User is the user of the basic access authentication, which AlpineBits
 	// requires (§2).
 	User string
-	// ClientID is the optional X-AlpineBits-ClientID header.
+	// ClientID is the X-AlpineBits-ClientID header. It is empty if the client
+	// sent none, which only a router built WithRequiredClientID refuses.
 	ClientID     string
 	Data         RQ
 	Capabilities []Capability
@@ -274,6 +285,10 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusBadRequest, "unsupported content type")
 		return
 	}
+	if r.requireClientID && req.Header.Get(HeaderClientID) == "" {
+		writeError(w, http.StatusBadRequest, "no valid client id provided")
+		return
+	}
 
 	req.Body = http.MaxBytesReader(w, req.Body, r.maxFormSize)
 	var actionName string
@@ -377,6 +392,7 @@ func write(w http.ResponseWriter, req *http.Request, vr *versionRouter, actionNa
 		return
 	}
 	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
+	io.WriteString(w, xml.Header)
 	w.Write(respXML)
 }
 

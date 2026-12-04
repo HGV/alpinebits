@@ -71,7 +71,7 @@ func (r *PingRQ) ClientCapabilities() VersionCapabilities {
 // BuildResponse creates a PingRS announcing negotiated, keyed by version.
 func (r *PingRQ) BuildResponse(negotiated VersionCapabilities) PingRS {
 	return PingRS{
-		Version: r.Version,
+		Version: OTAVersion,
 		Warnings: Warning{
 			Type:    ErrTypeAdvisory,
 			Status:  StatusHandshake,

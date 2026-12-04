@@ -305,6 +305,47 @@ func TestRequestUserAndClientID(t *testing.T) {
 	}
 }
 
+func TestRequiredClientID(t *testing.T) {
+	v := NewVersion("2018-10", nopValidator{})
+	ok := func(context.Context, Request[testRQ]) (testRS, error) { return testRS{Response: OK()}, nil }
+	router := func(opts ...RouterOption) *Router {
+		return NewRouter(opts...).Handle(NewAction[testRQ, testRS](v, "OTA_Test:Test", "action_OTA_Test", nil), ok)
+	}
+	withID := newRequest("2018-10", "c", "OTA_Test:Test", `<TestRQ/>`)
+	withID.Header.Set(HeaderClientID, "pms 1.0")
+
+	tests := []struct {
+		name       string
+		r          *Router
+		req        *http.Request
+		wantStatus int
+		wantBody   string
+	}{
+		{"optional", router(), newRequest("2018-10", "c", "OTA_Test:Test", `<TestRQ/>`), 200, ""},
+		{"required and missing", router(WithRequiredClientID()), newRequest("2018-10", "c", "OTA_Test:Test", `<TestRQ/>`), 400,
+			"ERROR:no valid client id provided"},
+		{"required and sent", router(WithRequiredClientID()), withID, 200, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			code, body := serve(tt.r, tt.req)
+			if code != tt.wantStatus || tt.wantBody != "" && body != tt.wantBody {
+				t.Errorf("got %d %q\nwant %d %q", code, body, tt.wantStatus, tt.wantBody)
+			}
+		})
+	}
+}
+
+func TestResponseStartsWithXMLDeclaration(t *testing.T) {
+	v := NewVersion("2018-10", nopValidator{})
+	r := NewRouter().Handle(NewAction[testRQ, testRS](v, "OTA_Test:Test", "action_OTA_Test", nil),
+		func(context.Context, Request[testRQ]) (testRS, error) { return testRS{Response: OK()}, nil })
+	code, body := post(t, r, "2018-10", "c", "OTA_Test:Test", `<TestRQ/>`)
+	if code != http.StatusOK || !strings.HasPrefix(body, `<?xml version="1.0" encoding="UTF-8"?>`+"\n<") {
+		t.Errorf("got %d %q", code, body)
+	}
+}
+
 func TestMethodNotAllowedSetsAllow(t *testing.T) {
 	rec := httptest.NewRecorder()
 	NewRouter().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
