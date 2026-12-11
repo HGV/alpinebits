@@ -1,4 +1,7 @@
-# alpinebits
+# ![alpinebits](docs/alpinebits.png)
+
+[![Go Reference](https://pkg.go.dev/badge/github.com/HGV/alpinebits.svg)](https://pkg.go.dev/github.com/HGV/alpinebits)
+[![test](https://github.com/HGV/alpinebits/actions/workflows/test.yml/badge.svg)](https://github.com/HGV/alpinebits/actions/workflows/test.yml)
 
 Go server and client for [AlpineBits HotelData](https://www.alpinebits.org/), versions 2018-10 to 2026-10.
 
