@@ -117,9 +117,8 @@ func TestValidateMessage(t *testing.T) {
 			"RatePlan[0]: RatePlanCategory requires RatePlanType 12",
 			"RatePlan[0]: RatePlanNotifType required",
 		}},
-		{"RatePlanID outside New", nil, []RatePlan{{RatePlanNotifType: RatePlanNotifTypeRemove, CurrencyCode: "EUR", RatePlanCode: "A", RatePlanID: "M"}}, allCaps, []string{
+		{"RatePlanID without RatePlanQualifier", nil, []RatePlan{{RatePlanNotifType: RatePlanNotifTypeRemove, CurrencyCode: "EUR", RatePlanCode: "A", RatePlanID: "M"}}, allCaps, []string{
 			"RatePlan[0]: RatePlanID and RatePlanQualifier must be given together",
-			"RatePlan[0]: RatePlanID and RatePlanQualifier only allowed with RatePlanNotifType New",
 		}},
 	}
 	for _, tt := range tests {
@@ -470,4 +469,16 @@ func TestValidateAlternativeRatePlan(t *testing.T) {
 		"RatePlan[0]: Offer required",
 		"RatePlan[0]: Description required",
 	})
+}
+
+// §4.5.3 does not forbid RatePlanID and RatePlanQualifier with Overlay or Remove.
+func TestValidateRatePlanJoinNotifType(t *testing.T) {
+	join := func(notif RatePlanNotifType) HotelRatePlanNotifRQ {
+		return HotelRatePlanNotifRQ{RatePlans: RatePlans{HotelCode: "123", RatePlans: []RatePlan{{
+			RatePlanNotifType: notif, CurrencyCode: "EUR", RatePlanCode: "M-UF",
+			RatePlanID: "M", RatePlanQualifier: new(true),
+		}}}}
+	}
+	rulestest.Expect(t, Validate(join(RatePlanNotifTypeOverlay), allCaps), nil)
+	rulestest.Expect(t, Validate(join(RatePlanNotifTypeRemove), allCaps), nil)
 }

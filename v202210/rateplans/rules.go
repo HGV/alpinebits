@@ -82,13 +82,12 @@ func (c *checker) ratePlan(at alpinebits.Path, plan RatePlan) {
 	if plan.RatePlanCategory != "" && plan.RatePlanType != RatePlanTypePromotional {
 		c.Invalid(at, "RatePlanCategory requires RatePlanType 12")
 	}
+	// §4.5.3 says RatePlanID and RatePlanQualifier "might only be sent" with
+	// RatePlanNotifType New, which does not forbid them with Overlay or Remove.
 	if plan.RatePlanID != "" || plan.RatePlanQualifier != nil {
 		c.Need(at, CapabilityAcceptRatePlanJoin, "joining rate plans")
 		if plan.RatePlanID == "" || plan.RatePlanQualifier == nil {
 			c.Required(at, "RatePlanID and RatePlanQualifier must be given together")
-		}
-		if !complete(notif) {
-			c.Invalid(at, "RatePlanID and RatePlanQualifier only allowed with RatePlanNotifType New")
 		}
 	}
 	switch notif {

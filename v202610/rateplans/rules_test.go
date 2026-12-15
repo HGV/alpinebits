@@ -271,3 +271,21 @@ func TestValidateEmptyBookingRule(t *testing.T) {
 	*p.BookingRules = []BookingRule{{}}
 	rulestest.Expect(t, Validate(rq, allCaps), []string{"RatePlan[0].BookingRule[0]: Start and End required"})
 }
+
+// §4.5.3 does not forbid RatePlanID and RatePlanQualifier with Overlay or Remove.
+func TestValidateRatePlanJoinNotifType(t *testing.T) {
+	join := func(notif RatePlanNotifType) HotelRatePlanNotifRQ {
+		return HotelRatePlanNotifRQ{RatePlans: RatePlans{HotelCode: "123", RatePlans: []RatePlan{{
+			RatePlanNotifType: notif, CurrencyCode: "EUR", RatePlanCode: "M-UF",
+			RatePlanID: "M", RatePlanQualifier: new(true),
+		}}}}
+	}
+	// 2026-10 keeps the static Rate in an Overlay.
+	overlay := sample(t)
+	o := &overlay.RatePlans.RatePlans[0]
+	o.RatePlanNotifType = RatePlanNotifTypeOverlay
+	*o.Rates, o.BookingRules, o.Supplements, o.Offers, o.Descriptions = (*o.Rates)[:1], nil, nil, nil, nil
+	o.RatePlanID, o.RatePlanQualifier = "M", new(true)
+	rulestest.Expect(t, Validate(overlay, allCaps), nil)
+	rulestest.Expect(t, Validate(join(RatePlanNotifTypeRemove), allCaps), nil)
+}
