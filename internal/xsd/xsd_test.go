@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -29,7 +30,6 @@ func parseTestSchema(t *testing.T) *Schema {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(s.Free)
 	return s
 }
 
@@ -74,10 +74,53 @@ func TestValidateRejectsEntities(t *testing.T) {
 	if err := s.Validate([]byte(laughs)); err == nil {
 		t.Error("entity expansion: got nil error")
 	}
+
+	for _, doc := range []string{xxe, `<!DOCTYPE r><r xmlns="urn:t" n="1">x</r>`} {
+		if err := s.Validate([]byte(doc)); !errors.Is(err, ErrDTD) {
+			t.Errorf("%.40s: got %v, want ErrDTD", doc, err)
+		}
+	}
 }
 
-// libxml2 prints diagnostics straight to file descriptor 2, which Go cannot
-// intercept in-process, so this runs Validate in a child process.
+// A document must not swap in a schema of its own: a schema in which r takes
+// any text would accept n="0".
+func TestValidateIgnoresSchemaLocation(t *testing.T) {
+	s := parseTestSchema(t)
+
+	dir := t.TempDir()
+	lax := filepath.Join(dir, "lax.xsd")
+	if err := os.WriteFile(lax, []byte(`<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:t"><xs:element name="r"/></xs:schema>`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	doc := `<r xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:t ` + lax + `" n="0"/>`
+	var verr *ValidationError
+	if err := s.Validate([]byte(doc)); !errors.As(err, &verr) {
+		t.Errorf("got %v, want *ValidationError", err)
+	}
+}
+
+func TestValidateConcurrent(t *testing.T) {
+	s := parseTestSchema(t)
+	var wg sync.WaitGroup
+	for i := range 16 {
+		wg.Go(func() {
+			doc, valid := `<r xmlns="urn:t" n="1">x</r>`, true
+			if i%2 == 1 {
+				doc, valid = `<r xmlns="urn:t" n="0"/>`, false
+			}
+			for range 50 {
+				if err := s.Validate([]byte(doc)); (err == nil) != valid {
+					t.Errorf("%s: got %v", doc, err)
+					return
+				}
+			}
+		})
+	}
+	wg.Wait()
+}
+
+// Validate must report problems only through its result, never on stderr. A
+// child process catches writes to file descriptor 2 from any source.
 func TestValidateDoesNotWriteStderr(t *testing.T) {
 	if os.Getenv("XSD_STDERR_CHILD") == "1" {
 		s := parseTestSchema(t)
@@ -93,7 +136,7 @@ func TestValidateDoesNotWriteStderr(t *testing.T) {
 		t.Fatalf("child process: %v\n%s", err, stderr.Bytes())
 	}
 	if bytes.Contains(stderr.Bytes(), []byte("error")) {
-		t.Errorf("libxml2 wrote to stderr:\n%s", stderr.Bytes())
+		t.Errorf("Validate wrote to stderr:\n%s", stderr.Bytes())
 	}
 }
 
@@ -113,7 +156,6 @@ func TestShippedSchemas(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer s.Free()
 			if err := s.Validate(ping); err != nil {
 				t.Errorf("OTA_PingRQ: %v", err)
 			}

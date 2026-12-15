@@ -9,7 +9,7 @@ Go server and client for [AlpineBits HotelData](https://www.alpinebits.org/), ve
 go get github.com/HGV/alpinebits
 ```
 
-Needs Go 1.27 and cgo with libxml2 for XSD validation (`apt install libxml2-dev pkg-config`).
+Needs Go 1.27. XSD validation uses [helium](https://github.com/lestrrat-go/helium), a pure Go implementation of libxml2, so cgo is not required.
 
 ## Versions and actions
 

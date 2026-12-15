@@ -66,7 +66,7 @@ func FuzzMessages(f *testing.F) {
 		}
 		var root struct{ XMLName xml.Name }
 		if xml.Unmarshal(doc, &root) != nil {
-			return // libxml2 accepts some XML encoding/xml does not, such as version="1.1"
+			return // helium accepts some XML encoding/xml does not, such as version="1.1"
 		}
 		switch root.XMLName.Local {
 		case "OTA_HotelAvailNotifRQ":

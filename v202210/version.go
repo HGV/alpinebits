@@ -12,5 +12,5 @@ import (
 //go:embed alpinebits.xsd
 var schemaFile []byte
 
-// Version is AlpineBits 2022-10. Its XSD validation requires cgo.
+// Version is AlpineBits 2022-10.
 var Version = alpinebits.NewVersion("2022-10", xsd.MustParse(schemaFile))

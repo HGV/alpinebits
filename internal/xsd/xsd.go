@@ -1,18 +1,27 @@
-// Package xsd validates XML against an XSD schema using libxml2. It is the
-// only package that needs cgo; only the version packages import it.
+// Package xsd validates XML against an XSD schema using helium, a pure Go
+// implementation of libxml2. Only the version packages import it.
 package xsd
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"strings"
 
-	"github.com/lestrrat-go/libxml2"
-	"github.com/lestrrat-go/libxml2/parser"
-	libxsd "github.com/lestrrat-go/libxml2/xsd"
+	"github.com/lestrrat-go/helium"
+	hxsd "github.com/lestrrat-go/helium/xsd"
 )
 
-// parseOptions keep libxml2 from writing to stderr and from using the network.
-// XMLParseNoEnt must stay off, or external entities in requests get resolved.
-const parseOptions = parser.XMLParseNoError | parser.XMLParseNoWarning | parser.XMLParseNoNet
+// parser keeps helium's defaults for untrusted input: external entities and
+// DTDs are not loaded, the network and the file system are unreachable, and
+// entity expansion is capped. SubstituteEntities must stay off, or entities in
+// requests get expanded into the document.
+var parser = helium.NewParser()
+
+// ErrDTD rejects documents with a document type declaration. AlpineBits
+// messages have none; helium leaves the references to entities it does not
+// load in the document, where they would pass as empty text.
+var ErrDTD = errors.New("DOCTYPE not allowed")
 
 // ValidationError holds the individual schema violations of a document.
 type ValidationError struct {
@@ -27,14 +36,54 @@ func (e *ValidationError) Error() string {
 	return strings.Join(msgs, "\n")
 }
 
-// Schema is a parsed XSD schema. It is safe for concurrent use.
-type Schema struct {
-	xsd *libxsd.Schema
+// violation is a single schema violation, worded without helium's
+// "file:line: Schemas validity error :" prefix.
+type violation struct{ *hxsd.ValidationError }
+
+func (v violation) Error() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "line %d: Element '%s'", v.Line, v.Element)
+	if v.AttributeName != "" {
+		fmt.Fprintf(&b, ", attribute '%s'", v.AttributeName)
+	}
+	b.WriteString(": ")
+	b.WriteString(strings.TrimSpace(v.Message))
+	return b.String()
 }
 
-// Parse parses an XSD schema.
+func (v violation) Unwrap() error { return v.ValidationError }
+
+// collector gathers the violations a Validate call reports. A Validator closes
+// its handler after each call, so every call needs its own.
+type collector struct{ errs []error }
+
+func (c *collector) Handle(_ context.Context, err error) {
+	var ve *hxsd.ValidationError
+	if errors.As(err, &ve) {
+		c.errs = append(c.errs, violation{ve})
+		return
+	}
+	if l, ok := err.(helium.ErrorLeveler); ok && l.ErrorLevel() < helium.ErrorLevelError {
+		return
+	}
+	c.errs = append(c.errs, err)
+}
+
+// Schema is a parsed XSD schema. It is safe for concurrent use.
+type Schema struct {
+	xsd *hxsd.Schema
+}
+
+// Parse parses an XSD schema. The schema cannot include or import other
+// schema files, and documents cannot point to their own with
+// xsi:schemaLocation.
 func Parse(b []byte) (*Schema, error) {
-	s, err := libxsd.Parse(b)
+	ctx := context.Background()
+	doc, err := parser.Parse(ctx, b)
+	if err != nil {
+		return nil, err
+	}
+	s, err := hxsd.NewCompiler().Compile(ctx, doc)
 	if err != nil {
 		return nil, err
 	}
@@ -50,28 +99,25 @@ func MustParse(b []byte) *Schema {
 	return s
 }
 
-// Free releases the schema's C memory.
-func (s *Schema) Free() {
-	if s.xsd != nil {
-		s.xsd.Free()
-	}
-}
-
 // Validate checks doc against the schema. Schema violations are returned as
-// *ValidationError, parse errors as is.
+// *ValidationError, a document type declaration as ErrDTD and parse errors as
+// is.
 func (s *Schema) Validate(doc []byte) error {
-	d, err := libxml2.Parse(doc, parseOptions)
+	ctx := context.Background()
+	d, err := parser.Parse(ctx, doc)
 	if err != nil {
 		return err
 	}
-	defer d.Free()
-
-	if err := s.xsd.Validate(d); err != nil {
-		schemaErr, ok := err.(libxsd.SchemaValidationError)
-		if !ok {
-			return err
-		}
-		return &ValidationError{Errors: schemaErr.Errors()}
+	if d.IntSubset() != nil || d.ExtSubset() != nil {
+		return ErrDTD
 	}
-	return nil
+	c := &collector{}
+	err = hxsd.NewValidator(s.xsd).ErrorHandler(c).Validate(ctx, d)
+	if errors.Is(err, hxsd.ErrValidationFailed) {
+		if len(c.errs) == 0 {
+			c.errs = []error{err}
+		}
+		return &ValidationError{Errors: c.errs}
+	}
+	return err
 }
