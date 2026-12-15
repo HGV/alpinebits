@@ -206,13 +206,6 @@ func TestRulesMatch202010(t *testing.T) {
 }
 
 func TestValidate2022Changes(t *testing.T) {
-	deletion := HotelRatePlanNotifRQ{RatePlans: RatePlans{HotelCode: "123", RatePlans: []RatePlan{{
-		RatePlanNotifType: RatePlanNotifTypeOverlay, CurrencyCode: "EUR", RatePlanCode: "A",
-		Rates: &[]Rate{{InvTypeCode: "double", Start: date("2014-03-01"), End: date("2014-03-31")}},
-	}}}}
-	rulestest.Expect(t, rateplans202010.Validate(deletion, allCaps), []string{"RatePlan[0].Rate[0]: BaseByGuestAmt required"})
-	rulestest.Expect(t, Validate(deletion, allCaps), nil)
-
 	rq := sample(t)
 	(*rq.RatePlans.RatePlans[0].Supplements)[0].ChargeTypeCode = rateplans202010.ChargeTypeCodePerStay
 	rulestest.Expect(t, rateplans202010.Validate(rq, allCaps), nil)

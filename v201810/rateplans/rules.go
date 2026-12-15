@@ -187,8 +187,14 @@ func (r Rate) isStatic() bool {
 	return r.InvTypeCode == "" && r.Start == nil && r.End == nil
 }
 
+// isDeletion reports whether r is a date depending Rate without content.
+func (r Rate) isDeletion() bool {
+	return !r.isStatic() && r.BaseByGuestAmts == nil && r.AdditionalGuestAmounts == nil && r.MealsIncluded == nil
+}
+
 func (c *checker) rates(at alpinebits.Path, plan RatePlan) {
 	isNew := plan.RatePlanNotifType == RatePlanNotifTypeNew
+	overlay := plan.RatePlanNotifType == RatePlanNotifTypeOverlay
 	rates := alpinebits.Items(plan.Rates)
 	if isNew && !slices.ContainsFunc(rates, Rate.isStatic) {
 		c.Required(at, "static Rate required")
@@ -209,7 +215,12 @@ func (c *checker) rates(at alpinebits.Path, plan RatePlan) {
 		if rules.Blank(r.InvTypeCode) {
 			c.Required(rat, "InvTypeCode required")
 		}
-		if c.dateRange(rat, r.Start, r.End) {
+		dated := c.dateRange(rat, r.Start, r.End)
+		// Empty date depending Rates delete in an Overlay.
+		if overlay && r.isDeletion() {
+			continue
+		}
+		if dated {
 			ranged = append(ranged, j)
 		}
 		c.baseByGuestAmts(rat, r.BaseByGuestAmts)
@@ -614,7 +625,7 @@ func CheckInventory(rq HotelRatePlanNotifRQ, hotel HotelInventory) alpinebits.Er
 
 // standardOccupancy checks that r has a price for the standard occupancy of
 // its category (§4.5.1, rates). A Rate without BaseByGuestAmt is reported by
-// Validate or, where the version allows it, deletes.
+// Validate or, in an Overlay, deletes.
 func (c *checker) standardOccupancy(at alpinebits.Path, r Rate, category Category) {
 	amts := alpinebits.Items(r.BaseByGuestAmts)
 	std := category.StandardOccupancy

@@ -229,7 +229,7 @@ func (c *checker) rates(at alpinebits.Path, plan RatePlan) {
 			c.Required(rat, "InvTypeCode required")
 		}
 		dated := c.dateRange(rat, r.Start, r.End)
-		// 2022-10: empty date depending Rates delete in an Overlay (§4.5.3).
+		// Empty date depending Rates delete in an Overlay (§4.5.3).
 		if overlay && isDeletion(r) {
 			continue
 		}

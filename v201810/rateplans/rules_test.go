@@ -108,6 +108,19 @@ func TestValidateMessage(t *testing.T) {
 		}}, allCaps, []string{
 			"RatePlan[0].BookingRule[0]: Start and End required",
 		}},
+		// An empty date depending Rate deletes in an Overlay; one with content
+		// replaces the whole Rate, so it needs its prices.
+		{"Overlay deletes rates", nil, []RatePlan{{
+			RatePlanNotifType: RatePlanNotifTypeOverlay, CurrencyCode: "EUR", RatePlanCode: "A",
+			Rates: &[]Rate{{InvTypeCode: "double", Start: date("2030-01-01"), End: date("2030-01-31")}},
+		}}, allCaps, nil},
+		{"Overlay Rate without BaseByGuestAmt", nil, []RatePlan{{
+			RatePlanNotifType: RatePlanNotifTypeOverlay, CurrencyCode: "EUR", RatePlanCode: "A",
+			Rates: &[]Rate{{InvTypeCode: "double", Start: date("2030-01-01"), End: date("2030-01-31"),
+				AdditionalGuestAmounts: &[]AdditionalGuestAmount{{AgeQualifyingCode: AgeQualifyingCodeAdult, Amount: new(alpinebits.Decimal(10))}}}},
+		}}, allCaps, []string{
+			"RatePlan[0].Rate[0]: BaseByGuestAmt required",
+		}},
 		{"Overlay not negotiated", nil, []RatePlan{plan(RatePlanNotifTypeOverlay, "A")}, nil, []string{
 			"RatePlan[0]: RatePlanNotifType Overlay not supported",
 		}},
