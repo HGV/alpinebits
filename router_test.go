@@ -119,6 +119,84 @@ func TestHandleRunsRulesAndRejections(t *testing.T) {
 	}
 }
 
+func TestRepairAddsWarnings(t *testing.T) {
+	v := NewVersion("2018-10", nopValidator{})
+	a := NewAction[testRQ, testRS](v, "OTA_Test:Test", "action_OTA_Test",
+		func(rq testRQ, _ []Capability) Errors {
+			var errs Errors
+			if rq.Bad {
+				errs.Addf(ErrCodeInvalidValue, "", "bad")
+			}
+			if rq.Broken {
+				errs.Addf(ErrCodeInvalidValue, "", "broken")
+			}
+			return errs
+		}).
+		WithRepair(func(rq *testRQ) []Warning {
+			if !rq.Broken {
+				return nil
+			}
+			rq.Broken = false
+			return []Warning{NewWarning("repaired")}
+		})
+
+	var got testRQ
+	var reply testRS
+	var replyErr error
+	r := NewRouter().Handle(a, func(_ context.Context, r Request[testRQ]) (testRS, error) {
+		got = r.Data
+		return reply, replyErr
+	})
+
+	tests := []struct {
+		name         string
+		doc          string
+		reply        testRS
+		replyErr     error
+		wantWarnings []string
+		wantErrs     []string
+	}{
+		{"nothing to repair", `<TestRQ/>`, testRS{Response: OK()}, nil, nil, nil},
+		{"repaired", `<TestRQ Broken="true"/>`, testRS{Response: OK()}, nil, []string{"repaired"}, nil},
+		{"before the handler's warnings", `<TestRQ Broken="true"/>`, testRS{Response: OK(NewWarning("handler"))}, nil, []string{"repaired", "handler"}, nil},
+		{"rule fails", `<TestRQ Broken="true" Bad="true"/>`, testRS{Response: OK()}, nil, nil, []string{"bad"}},
+		{"handler rejects", `<TestRQ Broken="true"/>`, testRS{}, Reject(Error{Type: ErrTypeApplicationError, Message: "no room"}), nil, []string{"no room"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, reply, replyErr = testRQ{}, tt.reply, tt.replyErr
+			code, body := post(t, r, "2018-10", "c", "OTA_Test:Test", tt.doc)
+			if code != http.StatusOK {
+				t.Fatalf("status %d: %s", code, body)
+			}
+			if got.Broken {
+				t.Error("handler got the request unrepaired")
+			}
+			rs := decodeRS(t, body)
+			var warnings, errs []string
+			if rs.Warnings != nil {
+				for _, w := range *rs.Warnings {
+					warnings = append(warnings, w.Message)
+				}
+			}
+			if rs.Errors != nil {
+				for _, e := range *rs.Errors {
+					errs = append(errs, e.Message)
+				}
+			}
+			if !equal(warnings, tt.wantWarnings) || !equal(errs, tt.wantErrs) {
+				t.Errorf("warnings %q, errors %q; want %q, %q", warnings, errs, tt.wantWarnings, tt.wantErrs)
+			}
+			if (rs.Success != nil) != (tt.wantErrs == nil) {
+				t.Errorf("Success %v, want %v", rs.Success != nil, tt.wantErrs == nil)
+			}
+			if tt.reply.Warnings != nil && len(*tt.reply.Warnings) != 1 {
+				t.Errorf("the warnings of the handler changed: %v", *tt.reply.Warnings)
+			}
+		})
+	}
+}
+
 func TestBodyLimit(t *testing.T) {
 	v := NewVersion("2018-10", nopValidator{})
 	a := NewAction[testRQ, testRS](v, "OTA_Test:Test", "action_OTA_Test", nil)

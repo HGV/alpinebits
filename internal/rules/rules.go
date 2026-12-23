@@ -11,11 +11,13 @@ import (
 	"golang.org/x/text/currency"
 )
 
-// Checker collects the errors of a rule function.
+// Checker collects the errors of a rule function, and the warnings of a
+// repair.
 type Checker struct {
 	caps     []alpinebits.Capability
 	reported []alpinebits.Capability
 	errs     alpinebits.Errors
+	warns    alpinebits.Warnings
 }
 
 // New returns a Checker for a message sent with the negotiated caps.
@@ -25,6 +27,14 @@ func New(caps []alpinebits.Capability) *Checker {
 
 func (c *Checker) Errors() alpinebits.Errors {
 	return c.errs
+}
+
+func (c *Checker) Warnings() []alpinebits.Warning {
+	return c.warns
+}
+
+func (c *Checker) Warn(at alpinebits.Path, format string, args ...any) {
+	c.warns.Addf(at, format, args...)
 }
 
 func (c *Checker) Required(at alpinebits.Path, format string, args ...any) {
@@ -150,10 +160,41 @@ func (c *Checker) Amount(at alpinebits.Path, name string, amount alpinebits.Deci
 	if !ok {
 		return
 	}
-	s := strconv.FormatFloat(float64(amount), 'f', -1, 64)
-	if i := strings.IndexByte(s, '.'); i >= 0 && len(s)-i-1 > n {
+	if _, ok := cut(amount, n); ok {
 		c.Invalid(at, "%s has more than %d decimal digits for %s", name, n, code)
 	}
+}
+
+// Truncate cuts amount off after the decimal digits its currency, given by
+// code, allows, and warns of it. Invalid codes are left to Currency.
+func (c *Checker) Truncate(at alpinebits.Path, name string, amount *alpinebits.Decimal, code string) {
+	n, ok := decimals(code)
+	if !ok {
+		return
+	}
+	if t, ok := cut(*amount, n); ok {
+		c.Warn(at, "%s %s has more than %d decimal digits for %s, truncated to %s", name, format(*amount), n, code, format(t))
+		*amount = t
+	}
+}
+
+// cut returns amount cut off after n decimal digits, and whether it had more.
+func cut(amount alpinebits.Decimal, n int) (alpinebits.Decimal, bool) {
+	s := format(amount)
+	i := strings.IndexByte(s, '.')
+	if i < 0 || len(s)-i-1 <= n {
+		return amount, false
+	}
+	if n > 0 {
+		i += 1 + n
+	}
+	t, _ := strconv.ParseFloat(s[:i], 64)
+	return alpinebits.Decimal(t), true
+}
+
+// format writes amount as it is marshaled.
+func format(amount alpinebits.Decimal) string {
+	return strconv.FormatFloat(float64(amount), 'f', -1, 64)
 }
 
 // decimals returns the decimal digits of the ISO 4217 currency code.

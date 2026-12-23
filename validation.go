@@ -34,9 +34,20 @@ func (p Path) join(child Path) Path {
 
 // Addf appends an application error (Type 13) about the element at path at.
 func (e *Errors) Addf(code ErrCode, at Path, format string, args ...any) {
+	*e = append(*e, Error{Type: ErrTypeApplicationError, Code: code, Message: message(at, format, args)})
+}
+
+// Addf appends an advisory warning (Type 11) about the element at path at.
+// It has no code, which the XSD allows on warnings only since 2026-10.
+func (w *Warnings) Addf(at Path, format string, args ...any) {
+	*w = append(*w, NewWarning(message(at, format, args)))
+}
+
+// message prefixes the message of format and args with at.
+func message(at Path, format string, args []any) string {
 	msg := fmt.Sprintf(format, args...)
 	if at != "" {
 		msg = string(at) + ": " + msg
 	}
-	*e = append(*e, Error{Type: ErrTypeApplicationError, Code: code, Message: msg})
+	return msg
 }

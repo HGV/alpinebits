@@ -6,6 +6,7 @@ import (
 
 	"github.com/HGV/alpinebits"
 	"github.com/HGV/alpinebits/internal/rules"
+	rateplans202410 "github.com/HGV/alpinebits/v202410/rateplans"
 	"github.com/HGV/x/timex"
 )
 
@@ -648,6 +649,12 @@ func (c *checker) amounts(at alpinebits.Path, plan RatePlan) {
 			c.Amount(at.At("Supplement", j), "Amount", *s.Amount, code)
 		}
 	}
+}
+
+// TruncateAmounts cuts the amounts of rq off after the decimal digits their
+// CurrencyCode allows, and warns of each, as in 2024-10.
+func TruncateAmounts(rq *HotelRatePlanNotifRQ) []alpinebits.Warning {
+	return rateplans202410.TruncateAmounts(rq)
 }
 
 // CheckInventory reports references to room categories (InvTypeCode) not in

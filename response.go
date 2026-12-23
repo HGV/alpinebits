@@ -2,6 +2,7 @@ package alpinebits
 
 import (
 	"encoding/xml"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -154,6 +155,19 @@ func (r Response) Err() error {
 // setErrors is required of response types by NewAction.
 func (r *Response) setErrors(errs Errors) {
 	*r = Response{Version: OTAVersion, Errors: &errs}
+}
+
+// addWarnings puts ws before the warnings of a successful response, and
+// leaves others alone: the XSD allows no Warnings next to Errors. It is
+// required of response types by NewAction.
+func (r *Response) addWarnings(ws []Warning) {
+	if r.Success == nil || len(ws) == 0 {
+		return
+	}
+	if r.Warnings != nil {
+		ws = slices.Concat(ws, *r.Warnings)
+	}
+	r.Warnings = new(Warnings(ws))
 }
 
 // Rejection is the error returned by Reject on the server, and by

@@ -627,6 +627,12 @@ func (c *checker) amounts(at alpinebits.Path, plan RatePlan) {
 	}
 }
 
+// TruncateAmounts cuts the amounts of rq off after the decimal digits their
+// CurrencyCode allows, and warns of each, as in 2022-10.
+func TruncateAmounts(rq *HotelRatePlanNotifRQ) []alpinebits.Warning {
+	return rateplans202210.TruncateAmounts(rq)
+}
+
 // CheckInventory checks rq against what hotel has on record, as in 2022-10.
 func CheckInventory(rq HotelRatePlanNotifRQ, hotel HotelInventory) alpinebits.Errors {
 	return rateplans202210.CheckInventory(rq, hotel)

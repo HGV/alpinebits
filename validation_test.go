@@ -17,3 +17,16 @@ func TestErrorsAddf(t *testing.T) {
 		t.Errorf("got %+v\nwant %+v", errs, want)
 	}
 }
+
+func TestWarningsAddf(t *testing.T) {
+	var ws Warnings
+	ws.Addf("", "rates are ignored")
+	ws.Addf(At("RatePlan", 0).At("Supplement", 2), "Amount %s", "truncated")
+	want := Warnings{
+		{Type: ErrTypeAdvisory, Message: "rates are ignored"},
+		{Type: ErrTypeAdvisory, Message: "RatePlan[0].Supplement[2]: Amount truncated"},
+	}
+	if !reflect.DeepEqual(ws, want) {
+		t.Errorf("got %+v\nwant %+v", ws, want)
+	}
+}

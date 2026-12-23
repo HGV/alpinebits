@@ -17,7 +17,9 @@ type Action[RQ, RS any] struct {
 	name          string
 	handshakeName string
 	validate      func(RQ, []Capability) Errors
+	repair        func(*RQ) []Warning
 	reject        func(Errors) RS
+	warn          func(*RS, []Warning)
 }
 
 // NewAction creates an action of version v. validate checks the rules the XSD
@@ -26,6 +28,7 @@ type Action[RQ, RS any] struct {
 func NewAction[RQ, RS any, P interface {
 	*RS
 	setErrors(Errors)
+	addWarnings([]Warning)
 }](v *Version, name, handshakeName string, validate func(RQ, []Capability) Errors) Action[RQ, RS] {
 	if v == nil {
 		panic("alpinebits: NewAction(" + name + "): nil Version")
@@ -40,7 +43,20 @@ func NewAction[RQ, RS any, P interface {
 			P(&rs).setErrors(errs)
 			return rs
 		},
+		warn: func(rs *RS, ws []Warning) {
+			P(rs).addWarnings(ws)
+		},
 	}
+}
+
+// WithRepair returns a copy of a whose router runs repair on each request
+// before the rules. repair fixes in place what breaks a rule but can still be
+// accepted, and returns a warning for each fix. The router adds them to the
+// handler's response unless the request is rejected, as the XSD allows no
+// Warnings next to Errors.
+func (a Action[RQ, RS]) WithRepair(repair func(*RQ) []Warning) Action[RQ, RS] {
+	a.repair = repair
+	return a
 }
 
 // Version returns the version the action belongs to.

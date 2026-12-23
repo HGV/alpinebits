@@ -3,6 +3,8 @@ package rateplans
 import (
 	"encoding/xml"
 	"os"
+	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/HGV/alpinebits"
@@ -73,6 +75,59 @@ func TestValidateCurrency(t *testing.T) {
 			rulestest.Expect(t, Validate(rq, allCaps), tt.want)
 		})
 	}
+}
+
+func TestTruncateAmounts(t *testing.T) {
+	rq := sample(t)
+	p := &rq.RatePlans.RatePlans[0]
+	(*(*p.Rates)[1].BaseByGuestAmts)[0].AmountAfterTax = 106.001
+	(*p.Supplements)[1].Amount = new(alpinebits.Decimal(20.005))
+
+	var got []string
+	for _, w := range TruncateAmounts(&rq) {
+		got = append(got, w.Message)
+	}
+	want := []string{
+		"RatePlan[0].Rate[1].BaseByGuestAmt[0]: AmountAfterTax 106.001 has more than 2 decimal digits for EUR, truncated to 106",
+		"RatePlan[0].Supplement[1]: Amount 20.005 has more than 2 decimal digits for EUR, truncated to 20",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("warnings\n%q\nwant\n%q", got, want)
+	}
+	if a := (*(*p.Rates)[1].BaseByGuestAmts)[0].AmountAfterTax; a != 106 {
+		t.Errorf("AmountAfterTax %v, want 106", a)
+	}
+	if a := *(*p.Supplements)[1].Amount; a != 20 {
+		t.Errorf("Supplement Amount %v, want 20", a)
+	}
+	rulestest.Expect(t, Validate(rq, allCaps), nil)
+
+	t.Run("in the digits of the currency", func(t *testing.T) {
+		rq := sample(t)
+		rq.RatePlans.RatePlans[0].CurrencyCode = "JPY"
+		var got []string
+		for _, w := range TruncateAmounts(&rq) {
+			got = append(got, w.Message)
+		}
+		want := []string{
+			"RatePlan[0].Rate[1].AdditionalGuestAmount[0]: Amount 76.8 has more than 0 decimal digits for JPY, truncated to 76",
+			"RatePlan[0].Rate[1].AdditionalGuestAmount[2]: Amount 38.4 has more than 0 decimal digits for JPY, truncated to 38",
+			"RatePlan[0].Rate[1].AdditionalGuestAmount[4]: Amount 67.2 has more than 0 decimal digits for JPY, truncated to 67",
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("warnings\n%q\nwant\n%q", got, want)
+		}
+	})
+
+	t.Run("nothing to truncate", func(t *testing.T) {
+		rq := sample(t)
+		if ws := TruncateAmounts(&rq); ws != nil {
+			t.Errorf("got %v", ws)
+		}
+		if !reflect.DeepEqual(rq, sample(t)) {
+			t.Error("rq changed")
+		}
+	})
 }
 
 func TestValidateOneRatePlanPerCode(t *testing.T) {

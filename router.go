@@ -151,13 +151,17 @@ func (r *Router) ServerCapabilities(version string) ActionCapabilities {
 }
 
 // Handle registers fn for a, under the version of a. fn only sees requests
-// that passed the action's rules, and rejects requests by returning
-// Reject(errs...).
+// that the action repaired (see WithRepair) and that passed its rules, and
+// rejects requests by returning Reject(errs...).
 func (r *Router) Handle[RQ, RS any](a Action[RQ, RS], fn HandlerFunc[RQ, RS], opts ...HandleOption) *Router {
 	rt := &route{
 		action: a,
 		handler: func(ctx context.Context, r *request) (any, error) {
 			rq := *r.data.(*RQ)
+			var warnings []Warning
+			if a.repair != nil {
+				warnings = a.repair(&rq)
+			}
 			if a.validate != nil {
 				if errs := a.validate(rq, r.capabilities); len(errs) > 0 {
 					return a.reject(errs), nil
@@ -171,6 +175,9 @@ func (r *Router) Handle[RQ, RS any](a Action[RQ, RS], fn HandlerFunc[RQ, RS], op
 			})
 			if rej, ok := errors.AsType[*Rejection](err); ok {
 				return a.reject(rej.Errors), nil
+			}
+			if err == nil {
+				a.warn(&rs, warnings)
 			}
 			return rs, err
 		},

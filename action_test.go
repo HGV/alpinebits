@@ -16,6 +16,7 @@ func (nopValidator) Validate([]byte) error { return nil }
 type testRQ struct {
 	XMLName xml.Name `xml:"TestRQ"`
 	Bad     bool     `xml:"Bad,attr"`
+	Broken  bool     `xml:"Broken,attr"`
 }
 
 type testRS struct {

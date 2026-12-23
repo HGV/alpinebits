@@ -59,6 +59,37 @@ func (c *checker) amounts(at alpinebits.Path, plan RatePlan) {
 	}
 }
 
+// TruncateAmounts cuts the amounts of rq off after the decimal digits their
+// CurrencyCode allows, and warns of each. ActionHotelRatePlanNotif runs it as
+// its repair, so the router accepts such amounts where Validate would reject
+// them.
+func TruncateAmounts(rq *HotelRatePlanNotifRQ) []alpinebits.Warning {
+	c := rules.New(nil)
+	for i := range rq.RatePlans.RatePlans {
+		plan := &rq.RatePlans.RatePlans[i]
+		at := alpinebits.At("RatePlan", i)
+		code := plan.CurrencyCode
+		for j, r := range alpinebits.Items(plan.Rates) {
+			rat := at.At("Rate", j)
+			bs := alpinebits.Items(r.BaseByGuestAmts)
+			for k := range bs {
+				c.Truncate(rat.At("BaseByGuestAmt", k), "AmountAfterTax", &bs[k].AmountAfterTax, code)
+			}
+			for k, a := range alpinebits.Items(r.AdditionalGuestAmounts) {
+				if a.Amount != nil {
+					c.Truncate(rat.At("AdditionalGuestAmount", k), "Amount", a.Amount, code)
+				}
+			}
+		}
+		for j, s := range alpinebits.Items(plan.Supplements) {
+			if s.Amount != nil {
+				c.Truncate(at.At("Supplement", j), "Amount", s.Amount, code)
+			}
+		}
+	}
+	return c.Warnings()
+}
+
 // CheckInventory checks rq against what hotel has on record, as in 2018-10.
 func CheckInventory(rq HotelRatePlanNotifRQ, hotel HotelInventory) alpinebits.Errors {
 	return rateplans201810.CheckInventory(rq, hotel)

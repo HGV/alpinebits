@@ -43,4 +43,4 @@ var ActionHotelRatePlanNotif = alpinebits.NewAction[rateplans.HotelRatePlanNotif
 	"OTA_HotelRatePlanNotif:RatePlans",
 	"action_OTA_HotelRatePlanNotif_RatePlans",
 	rateplans.Validate,
-)
+).WithRepair(rateplans.TruncateAmounts)
